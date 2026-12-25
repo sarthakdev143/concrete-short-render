@@ -1,0 +1,91 @@
+name: render-concrete-short
+
+# Full render sharded across 4 matrix jobs (each renders ~288 frames via renderStill PNGs),
+# then a join job encodes + upscales + muxes. Trigger manually.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: "Render scale (0.6667 = 720x1280)"
+        default: "0.6667"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps (apt chrome libs + npm ci)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg fonts-liberation > /dev/null
+          npm ci --ignore-scripts
+      - name: Install Chrome for Remotion
+        run: npx remotion browser ensure
+      - name: Render shard
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
+        run: |
+          mkdir -p out/concrete/frames
+          START=$(( ${{ matrix.shard }} * 288 ))
+          END=$(( START + 287 ))
+          if [ "$END" -gt 1150 ]; then END=1150; fi
+          echo "shard ${{ matrix.shard }}: frames $START-$END"
+          node scripts/render-range.mjs $START $END ${{ inputs.scale }} out/concrete/frames
+          ls out/concrete/frames/f_*.png | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out/concrete/frames/
+          retention-days: 2
+          if-no-files-found: error
+
+  join:
+    needs: frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Download shards
+        uses: actions/download-artifact@v4
+        with:
+          path: shards
+          pattern: shard-*
+      - name: Merge frames
+        run: |
+          mkdir -p out/concrete/frames
+          cp shards/shard-*/f_*.png out/concrete/frames/ 2>/dev/null || true
+          echo "frames present: $(ls out/concrete/frames/f_*.png | wc -l) / 1151"
+      - name: Encode 720p, upscale 2K, mux mix
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -y -v error -framerate 30 -i "out/concrete/frames/f_%04d.png" -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 out/concrete/silent_720p.mp4
+          ffmpeg -y -v error -i out/concrete/silent_720p.mp4 -vf scale=1440:2560:flags=lanczos -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 out/concrete/silent_2k.mp4
+          ffmpeg -y -v error -i out/concrete/silent_2k.mp4 -i audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -movflags +faststart out/concrete/final_2k.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -show_entries format=duration,size -of default=noprint_wrappers=1 out/concrete/final_2k.mp4
+          ffmpeg -v error -i out/concrete/final_2k.mp4 -f null - && echo DECODE_OK
+          ffmpeg -hide_banner -i out/concrete/final_2k.mp4 -vn -af loudnorm=print_format=json -f null - 2>&1 | grep -E "input_i|input_tp" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: out/concrete/final_2k.mp4
+          retention-days: 7
+          if-no-files-found: error
