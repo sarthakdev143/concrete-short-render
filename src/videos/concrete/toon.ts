@@ -1156,3 +1156,161 @@ export const fxDustRing = (p: Pen, t: number) => {
     p.ell(200 + d * Math.cos(a), 200 + d * 0.42 * Math.sin(a), r, r * 0.55, `rgba(238,225,205,${(0.7 * (1 - t)).toFixed(3)})`, 0);
   }
 };
+
+// ---------------- fishing short: cast, props, effects ----------------
+export const ANGLER: Outfit = { jacket: "#2f8e9c", pants: "#c8a86e", boots: "#4a3526", hat: "cap", cap: "#e65347", skin: SKINS[1] };
+export const RIVAL_A: Outfit = { jacket: "#c96a2e", pants: "#3b4d70", boots: "#3a2a1c", hat: "cap", cap: "#3d5a9c", skin: SKINS[0] };
+export const RIVAL_B: Outfit = { jacket: "#7b5ac9", pants: "#4b4b57", boots: "#3a2a1c", hat: "hair", hair: "#5a3b2a", skin: SKINS[2] };
+export const LANDLORD: Outfit = { jacket: "#5b4b6e", pants: "#343440", boots: "#2c221a", hat: "shako", build: "stout", moustache: "#4a3020", skin: SKINS[3] };
+export const JUDGE: Outfit = { jacket: "#3b3f52", pants: "#2f3240", boots: "#2a201c", hat: "cap", cap: "#d9b44a", skin: SKINS[0] };
+
+/** Yellow measuring tape with bold ink ticks (canvas 600x220). */
+export const fxTape = (p: Pen, t: number) => {
+  const w = 520, x0 = 40, y0 = 95;
+  p.poly([[x0, y0], [x0 + w, y0 - 12], [x0 + w, y0 + 46], [x0, y0 + 58]], "#f5d24b", 8);
+  for (let i = 0; i <= 20; i++) {
+    const u = i / 20, x = x0 + w * u, h = i % 5 === 0 ? 34 : 17;
+    p.line([[x, y0 + 3 - 12 * u], [x, y0 + 3 - 12 * u + h]], INK, i % 5 === 0 ? 7 : 4, false);
+  }
+  const arrow = 430 + 60 * Math.sin(t * 2.4);
+  p.poly([[arrow, y0 + 78], [arrow + 46, y0 + 60], [arrow + 34, y0 + 96]], "#e0453c", 6);
+};
+
+/** Ten-day calendar sheet: ten boxes filled in one by one with ink crosses (canvas 500x500). */
+export const fxCalendar = (p: Pen, day: number) => {
+  p.poly([[70, 55], [430, 55], [430, 445], [70, 445]], "#fbf6e8", 10);
+  p.poly([[70, 55], [430, 55], [430, 130], [70, 130]], "#d94d45", 10);
+  p.line([[120, 35], [120, 85]], "#4a3526", 14, true);
+  p.line([[380, 35], [380, 85]], "#4a3526", 14, true);
+  for (let i = 0; i < 10; i++) {
+    const x = 105 + (i % 5) * 62, y = 170 + Math.floor(i / 5) * 125;
+    const done = i < Math.floor(day + 0.25);
+    p.poly([[x, y], [x + 48, y], [x + 48, y + 86], [x, y + 86]], done ? "#ffe2a0" : "#f0ead9", 5);
+    if (done) {
+      p.line([[x + 12, y + 20], [x + 36, y + 66]], "#d94d45", 7, false);
+      p.line([[x + 36, y + 20], [x + 12, y + 66]], "#d94d45", 7, false);
+    }
+  }
+};
+
+/** Carbon fishing rod with taut line (canvas 600x800); sways with t. */
+export const fxRod = (p: Pen, t: number) => {
+  const sway = 18 * Math.sin(t * 3.2);
+  p.line([[300, 760], [300 + sway * 0.3, 420], [430 + sway, 90]], "#2b303a", 18, true);
+  p.line([[430 + sway, 90], [450 + sway, 490], [420 + sway, 700]], "#e8edf2", 4, false);
+  p.ell(420 + sway, 706, 12, 18, "#e0453c", 4);
+  p.ell(300, 755, 26, 16, "#8c6239", 6);
+};
+
+/** Bait bucket with a wiggling worm (canvas 360x360). */
+export const fxBait = (p: Pen, t: number) => {
+  p.poly([[90, 150], [270, 150], [250, 320], [110, 320]], "#6f96a8", 8);
+  p.line([[100, 152], [260, 152]], "#2b303a", 10, true);
+  p.arc(180, 150, 88, 58, 180, 360, 8, "#2b303a");
+  const w = 12 * Math.sin(t * 7);
+  p.line([[150, 150], [175 + w, 115], [205 - w, 128], [228 + w, 152]], "#e08a86", 16, true);
+};
+
+/** Giant cartoon catfish, breaching with whiskers and a wagging tail (canvas 900x600). */
+export const fxFish = (p: Pen, t: number) => {
+  const flap = 34 * Math.sin(t * 11);
+  // tail
+  p.poly([[640, 295], [845, 175 + flap], [815, 295], [855, 415 + flap]], "#6f8a78", 9);
+  // body
+  const body: P2[] = [[110, 305], [190, 195], [400, 165], [620, 215], [675, 295], [625, 385], [395, 435], [185, 405]];
+  p.gradFill(body, "#8fa88e", "#526b5f", rad(-40), 0.3);
+  p.inkRing(body, 11, rad(-50));
+  // fins
+  p.poly([[330, 175], [400, 90], [455, 175]], "#6f8a78", 8);
+  p.poly([[360, 420], [420, 500], [470, 410]], "#6f8a78", 8);
+  // mouth, eye, whiskers
+  p.poly([[110, 305], [215, 265], [235, 345]], "#d98b84", 8);
+  p.ell(245, 255, 26, 26, "#fff8e8", 7);
+  p.dot(250, 255, 12, INK);
+  p.dot(254, 250, 4, "#ffffff");
+  p.line([[150, 308], [80, 250 + 8 * Math.sin(t * 9)], [25, 230]], "#3d4f45", 6, false);
+  p.line([[155, 322], [75, 360 + 8 * Math.cos(t * 9)], [20, 390]], "#3d4f45", 6, false);
+  for (let i = 0; i < 6; i++) p.dot(290 + i * 42, 215 + 16 * Math.sin(i * 1.7), 6, "#6a8270");
+};
+
+/** Gold trophy cup with star and sparkles (canvas 500x700). */
+export const fxTrophy = (p: Pen, t: number) => {
+  p.poly([[170, 130], [330, 130], [315, 300], [290, 355], [210, 355], [185, 300]], "#f2c14b", 10);
+  p.arc(135, 210, 45, 78, 90, 270, 20, "#f2c14b");
+  p.arc(365, 210, 45, 78, -90, 90, 20, "#f2c14b");
+  p.poly([[220, 355], [280, 355], [280, 455], [220, 455]], "#d99f32", 9);
+  p.poly([[165, 455], [335, 455], [355, 540], [145, 540]], "#8c6239", 10);
+  // five-point star on the cup
+  const star: P2[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = rad(-90 + i * 36), rr = i % 2 ? 20 : 44;
+    star.push([250 + rr * Math.cos(a), 235 + rr * Math.sin(a)]);
+  }
+  p.poly(star, "#fff5c4", 6);
+  for (let i = 0; i < 4; i++) {
+    const a = t * 1.6 + i * 1.57, x = 250 + 225 * Math.cos(a), y = 250 + 205 * Math.sin(a);
+    const s = 18 + 6 * Math.sin(t * 8 + i);
+    p.poly([[x, y - s], [x + s * 0.32, y - s * 0.32], [x + s, y], [x + s * 0.32, y + s * 0.32], [x, y + s], [x - s * 0.32, y + s * 0.32], [x - s, y], [x - s * 0.32, y - s * 0.32]], "#fff8d0", 0);
+  }
+};
+
+/** Open rulebook with a highlighted line and a big green check (canvas 800x600). */
+export const fxRulebook = (p: Pen, t: number) => {
+  p.poly([[70, 90], [400, 120], [400, 520], [70, 495]], "#fbf6e8", 9);
+  p.poly([[400, 120], [730, 90], [730, 495], [400, 520]], "#f3ecdc", 9);
+  p.line([[400, 120], [400, 520]], "#c9beaa", 7, false);
+  for (let i = 0; i < 6; i++) {
+    const y = 175 + i * 48;
+    p.line([[115, y], [355, y + 8]], "#9b9489", i === 3 ? 0 : 7, false);
+    p.line([[445, y + 8], [685, y]], "#9b9489", 7, false);
+  }
+  p.poly([[105, 300], [370, 315], [370, 368], [105, 353]], "rgba(243,210,75,0.85)", 0);
+  const k = Math.min(1, Math.max(0, (t - 0.2) * 2.4));
+  p.line([[475, 330], [535 + 30 * k, 390 + 18 * k], [660 + 40 * k, 250 - 20 * k]], "#3e9d5c", 26 * k, true);
+};
+
+/** New law document being stamped with a big red X (canvas 600x700). */
+export const fxLaw = (p: Pen, t: number) => {
+  p.poly([[110, 60], [490, 60], [490, 620], [110, 620]], "#fbf6e8", 10);
+  for (let i = 0; i < 9; i++) p.line([[155, 140 + i * 48], [445, 140 + i * 48]], "#a8a095", 7, false);
+  const k = Math.min(1, Math.max(0, t * 2.6));
+  const r = 165 * k;
+  p.ell(300, 370, r, r, null, 16 * k);
+  if (k > 0.25) {
+    p.line([[190, 260], [410, 480]], "#d94d45", 24 * k, true);
+    p.line([[410, 260], [190, 480]], "#d94d45", 24 * k, true);
+  }
+};
+
+/** Orange hazard cone + striped barrier (canvas 500x400). */
+export const fxHazard = (p: Pen, t: number) => {
+  const wob = 9 * Math.sin(t * 10);
+  p.poly([[90 + wob, 330], [175 + wob, 80], [260 + wob, 330]], "#f08a2c", 8);
+  p.poly([[120 + wob, 255], [230 + wob, 255], [242 + wob, 285], [108 + wob, 285]], "#fbf6e8", 0);
+  p.poly([[70 + wob, 320], [280 + wob, 320], [295 + wob, 365], [55 + wob, 365]], "#d96b24", 8);
+  p.line([[290, 310], [460, 250]], "#f2c34b", 24, true);
+  p.line([[290, 345], [460, 285]], "#2b303a", 18, true);
+};
+
+/** Rent-by-the-foot: stack of coins beside a measuring tape (canvas 600x400). */
+export const fxRent = (p: Pen, t: number) => {
+  for (let i = 0; i < 7; i++) {
+    const x = 90 + i * 56, h = 60 + (i % 3) * 45 + 25 * Math.sin(t * 3 + i);
+    p.line([[x, 330], [x, 330 - h]], "#e0ae3a", 34, true);
+    p.ell(x, 330 - h, 17, 8, "#f6d46b", 5);
+  }
+  p.poly([[60, 350], [540, 350], [540, 385], [60, 385]], "#f5d24b", 8);
+  for (let i = 0; i < 12; i++) p.line([[80 + i * 39, 350], [80 + i * 39, 372]], INK, 4, false);
+};
+
+/** Colourful confetti burst (canvas 600x600). */
+export const fxConfetti = (p: Pen, t: number) => {
+  const cols = ["#e65347", "#f2c34b", "#4b8ec4", "#3e9d5c", "#ffffff"];
+  for (let i = 0; i < 26; i++) {
+    const a = rad(i * 13.8), d = 60 + 230 * Math.min(1, t * 1.3), x = 300 + d * Math.cos(a), y = 300 + d * Math.sin(a) + 90 * t * t;
+    p.rot = [rad(t * 180 + i * 37), x, y];
+    p.poly([[x - 14, y - 8], [x + 14, y - 8], [x + 14, y + 8], [x - 14, y + 8]], cols[i % 5], 3);
+    p.rot = null;
+  }
+};
+

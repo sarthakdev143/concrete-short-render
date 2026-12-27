@@ -1,22 +1,18 @@
-﻿// The yard as one three.js scene: sky shader, two-tone world, ground/wall/frame/scaffold/mixer/plinth,
-// pouring stream geometry in the hook, camera frozen sun per shot (template world.ts pattern).
+﻿// Lakeside competition as one three.js scene: sky shader, two-tone world, dock, water,
+// camera-frozen sun per shot, and the hero's absurdly long "living fishing line".
 import * as THREE from "three";
-import { Batch, Strand, boxGeo, V, lam, buildYard } from "./build";
-import { stoneHD, beamHD, ctex, cloudHD } from "./paint";
+import { Batch, Strand, boxGeo, V, lam, buildLake } from "./build";
+import { ctex, cloudHD } from "./paint";
 import { Pen } from "./toon";
 import { LIGHTS, LOOK, LightPreset } from "./lights";
-import { TONE, CHAR, LFB, twoTone, untone } from "./shade";
+import { TONE, CHAR, twoTone, untone } from "./shade";
 import { NOINK } from "./ink";
 import { Pool, Actor, Fx, stage } from "./cast";
-import { FPS, SHOTS, W, drinkAt, stoneAt, camAt, smooth, ShotDef } from "./story";
+import { FPS, SHOTS, W, castAt, fightAt, camAt, smooth, ShotDef } from "./story";
 
 export type Kit = Record<string, THREE.Object3D>;
 export const loadKit = async (): Promise<Kit> => ({});
 
-const discTex = () => ctex("sunDisc", 128, 128, (g) => {
-  const gr = g.createRadialGradient(64, 64, 58, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-});
 const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
   const im = g.createImageData(256, 256);
   for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
@@ -26,9 +22,9 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
   }
   g.putImageData(im, 0, 0);
 });
-const smokeTex = () => ctex("dustPuff", 256, 256, (g) => {
-  const p = new Pen(g);
-  for (const [x, y, r, c] of [[90, 150, 60, "#8f8d96"], [150, 120, 70, "#a3a1aa"], [170, 165, 55, "#8f8d96"], [120, 100, 50, "#b4b2ba"]] as const) p.ell(x, y, r, r * 0.85, c, 0);
+const discTex = () => ctex("sunDisc", 128, 128, (g) => {
+  const gr = g.createRadialGradient(64, 64, 58, 64, 64, 64); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
 
 type Mats = Record<string, THREE.Material>;
@@ -46,9 +42,8 @@ export class World {
   private sunCache = new Map<number, THREE.Vector3>();
   private cloudMaps: Record<"day" | "golden", THREE.Texture[]>;
   private clouds: THREE.Mesh[] = [];
-  private pour: Strand;
-  private dust: THREE.Mesh[] = [];
-  private dustMat: THREE.MeshLambertMaterial;
+  private line: Strand;
+  private bobber: THREE.Mesh;
   private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
   private frustum = new THREE.Frustum();
 
@@ -90,20 +85,15 @@ export class World {
       m.layers.set(NOINK);
       this.clouds.push(m); R.add(m);
     }
-    buildYard(R);
-    // pour stream: grey slurry tube from mixer chute to the hero's bucket (hook only)
-    const pourMat = twoTone(new THREE.MeshLambertMaterial({ color: "#8f9296" }), 0.15);
-    this.pour = new Strand(10, 0.14, 0.14, pourMat, 2, false);
-    R.add(this.pour.mesh);
-    // dust sprites around the hero (finale + petrify)
-    this.dustMat = new THREE.MeshLambertMaterial({ map: smokeTex(), transparent: true, depthWrite: false });
-    for (let i = 0; i < 7; i++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.dustMat.clone());
-      m.layers.set(NOINK);
-      this.dust.push(m); R.add(m);
-    }
-    this.hero = new Actor(R); // template BODY card (600x1000, soles at y=975)
-    void M;
+    buildLake(R);
+    // The "living fishing line": skin-toned cartoon tube arcing from behind the hero into the lake.
+    const lineMat = twoTone(new THREE.MeshLambertMaterial({ color: "#f4c0a4" }), 0.1);
+    this.line = new Strand(16, 0.17, 0.17, lineMat, 2, true);
+    R.add(this.line.mesh);
+    this.bobber = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), lam("bobber", () => ({ color: "#e0453c" })));
+    R.add(this.bobber);
+    this.hero = new Actor(R);
+    void M; void Pen;
   }
 
   private shotSun(id: number, s: ShotDef, L: LightPreset) {
@@ -166,35 +156,27 @@ export class World {
       m.lookAt(cam.position.x, m.position.y, cam.position.z);
       mat.map = this.cloudMaps[s.light][i % 4];
     }
-    // pour stream (hook): chute (-3.7,0.85,-5.6) -> bucket near hero hand (~0.5,1.5,0.3)
-    const drink = drinkAt(t);
-    void drink;
-    const pouring = false; // 3D stream removed: it crossed every lens; fxPour card at the hand tells the pour
-    this.pour.mesh.visible = pouring;
-    if (pouring) {
+
+    // living fishing line: 0 at waist -> arching over dock -> dipping into lake; taut when the fish bites
+    const cast = castAt(t), fight = fightAt(t);
+    this.line.mesh.visible = cast > 0.03;
+    this.bobber.visible = cast > 0.3;
+    if (this.line.mesh.visible) {
       const pts: THREE.Vector3[] = [];
-      for (let i = 0; i < 10; i++) {
-        const u = i / 9;
-        const x = -3.7 + (0.55 + 3.7) * u + 0.06 * Math.sin(u * 9 + t * 6);
-        const y = 0.85 + (1.55 - 0.85) * u - 0.55 * u * u + 0.02 * Math.sin(u * 7 + t * 8);
-        const z = -5.6 + 5.9 * u;
+      const reach = 6.2 * cast;
+      const lift = 0.9 * fight;
+      for (let i = 0; i < 16; i++) {
+        const u = i / 15;
+        const z = 0.12 - reach * u;
+        const x = 0.16 - 1.25 * u * cast + 0.12 * Math.sin(u * 9 + t * 5) * (1 - fight);
+        const sag = -1.35 * u * u * cast + 0.9 * Math.sin(Math.PI * u) * cast;
+        const y = 1.05 + sag + lift * u;
         pts.push(V(x, y, z));
       }
-      this.pour.set(pts);
+      this.line.set(pts);
+      this.bobber.position.copy(pts[pts.length - 1]);
     }
-    // dust around the hero at petrify/finale peaks
-    const st = stoneAt(t);
-    const dustAmt = Math.max(0, smooth((t - W.petrified + 1) / 2) * 0.8 + smooth((t - W.sets) / 2) * 0.6) * (st > 0.5 ? 1 : 0.3);
-    this.dust.forEach((m, i) => {
-      const ang = (i / this.dust.length) * Math.PI * 2 + t * 0.12;
-      const rr = 1.1 + 0.4 * Math.sin(t * 0.7 + i * 2.1);
-      m.position.set(Math.cos(ang) * rr, 0.5 + 0.5 * Math.sin(t * 0.9 + i * 1.7), Math.sin(ang) * rr * 0.7);
-      m.quaternion.copy(cam.quaternion);
-      const sz = 0.45 + 0.2 * Math.abs(Math.sin(t * 0.5 + i));
-      m.scale.set(sz, sz * 0.7, 1);
-      (m.material as THREE.MeshLambertMaterial).opacity = 0.14 * dustAmt;
-      m.visible = dustAmt > 0.03;
-    });
+
     // cast + effects
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);
     const stg = stage(id, t, { pos: cam.position, right, sun: sunDir });
@@ -236,6 +218,7 @@ export class World {
     this.pool.flush();
     for (const a of used) a.bind();
     for (const e of fused) e.bind();
+    void smooth; void W;
     return focus;
   }
 }

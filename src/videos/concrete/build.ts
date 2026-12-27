@@ -1,8 +1,8 @@
-// Static scenery for the concrete short: a painted construction yard (procedural, no external kit).
+// Static scenery: a sunny painted-3D lakeside town, wooden competition dock and distant shore.
 // Reuses the template's Batch / boxGeo / quad / tri / Strand primitives and paint.ts textures.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { brick, rng, ctex, rep, stoneHD, planksHD, cobbleHD } from "./paint";
+import { rng, ctex, rep, grassHD, planksHD, roofHD, brick, stoneHD, waterNear, waterFar } from "./paint";
 import { twoTone } from "./shade";
 
 export type Kit = Record<string, THREE.Object3D>;
@@ -33,7 +33,7 @@ export const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
   const g = new THREE.BufferGeometry();
   const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
   g.setAttribute("position", new THREE.Float32BufferAttribute([a, b, c].flatMap((v) => [v.x, v.y, v.z]), 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => [n.x, n.y, n.z]), 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1].flatMap((v) => [n.x, n.y, n.z]), 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
   return g;
 };
@@ -44,7 +44,7 @@ export const boxGeo = (min: THREE.Vector3, max: THREE.Vector3, tile = 0, bottom 
   const w = x1 - x0, h = y1 - y0, d = z1 - z0;
   const faces = [
     quad(V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1), t(w), t(h)),
-    quad(V(x1, y0, z0), V(x1, y0, z0), V(x1, y1, z0), V(x0, y1, z0), t(w), t(h)),
+    quad(V(x1, y0, z0), V(x1, y0, z0), V(x1, y1, z0), V(x0, y1, z0), t(d), t(h)),
     quad(V(x0, y0, z0), V(x1, y0, z0), V(x1, y1, z0), V(x0, y1, z0), t(d), t(h)),
     quad(V(x1, y0, z1), V(x1, y0, z0), V(x1, y1, z1), V(x0, y1, z1), t(d), t(h)),
     quad(V(x0, y1, z1), V(x1, y1, z1), V(x1, y1, z0), V(x0, y1, z0), t(w), t(d)),
@@ -76,7 +76,7 @@ export class Batch {
   }
 }
 
-// ---------------- strands (verbatim from template) ----------------
+// ---------------- strands ----------------
 export class Strand {
   mesh: THREE.Mesh;
   private pos: Float32Array; private nor: Float32Array; private uv: Float32Array;
@@ -88,7 +88,7 @@ export class Strand {
     g.setAttribute("uv", new THREE.BufferAttribute(this.uv, 2));
     const idx: number[] = [];
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) {
-      const a = i * 4 + k, b = i * 4 + ((k + 1) % 4), c = (i + 1) * 4 + ((k + 1) % 4), d = (i + 1) * 4 + k;
+      const a = i * 4 + k, b = i * 4 + ((k + 1) % 4), c = (i + 1) * 4 + ((k + 1) % 4), d = i * 4 + k;
       idx.push(a, b, c, a, c, d);
     }
     g.setIndex(idx);
@@ -122,119 +122,109 @@ export class Strand {
   }
 }
 
-// ---------------- yard textures (painted, via paint.ts ctex) ----------------
-const dirtTex = () => ctex("dirtYard", 1024, 1024, (g, r) => {
-  g.fillStyle = "#8a7a5e"; g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 420; i++) {
-    g.fillStyle = ["#7a6a50", "#9a8a6c", "#857558", "#a39274"][Math.floor(r() * 4)];
-    g.beginPath(); g.ellipse(r() * 1024, r() * 1024, 14 + r() * 60, 10 + r() * 40, r() * 3, 0, 7); g.fill();
-  }
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = ["#6e5f48", "#b3a180", "#94835f"][Math.floor(r() * 3)];
-    g.beginPath(); g.arc(r() * 1024, r() * 1024, 1 + r() * 3, 0, 7); g.fill();
-  }
-  for (let i = 0; i < 26; i++) { // tyre tracks / scuffs
-    g.strokeStyle = "rgba(70,58,40,.35)"; g.lineWidth = 6 + r() * 8;
-    g.beginPath(); const y = r() * 1024; g.moveTo(r() * 300, y); g.lineTo(600 + r() * 424, y + (r() - 0.5) * 90); g.stroke();
-  }
-});
-const cmuTex = () => ctex("cmuWall", 1024, 512, (g, r) => {
-  g.fillStyle = "#8f8a80"; g.fillRect(0, 0, 1024, 512);
-  const cols = ["#a8a294", "#9c968a", "#b0aa9e", "#948f84"];
-  for (let row = 0; row < 8; row++) {
-    let x = row % 2 ? -130 : 0;
-    while (x < 1024) {
-      const w = 240 + r() * 40;
-      g.fillStyle = cols[Math.floor(r() * 4)];
-      g.fillRect(x + 3, row * 64 + 3, w - 6, 58);
-      g.fillStyle = "rgba(255,255,255,.10)"; g.fillRect(x + 3, row * 64 + 3, w - 6, 7);
-      g.fillStyle = "rgba(0,0,0,.08)"; for (let k = 0; k < 7; k++) g.fillRect(x + 8 + r() * (w - 20), row * 64 + 10 + r() * 44, 5, 4);
-      x += w;
-    }
-  }
-});
-const rebarTex = () => ctex("rebarRust", 256, 256, (g, r) => {
-  g.fillStyle = "#7a4a30"; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = ["#8f5a38", "#633a24", "#9c6a42"][Math.floor(r() * 3)];
-    g.beginPath(); g.arc(r() * 256, r() * 256, 1 + r() * 3, 0, 7); g.fill();
-  }
-});
-
-// ---------------- yard build ----------------
-/** half columns of the unfinished frame at x=±8, z=-14 behind the hero; cull boxes kept well off the hero sight lines */
-export const buildYard = (root: THREE.Object3D) => {
+// ---------------- lakeside world ----------------
+/** Hero stands on the wooden dock at origin (top y=0.12); water lies at y=-0.22 for z < 2.5. */
+export const buildLake = (root: THREE.Object3D) => {
   const b = new Batch();
-  const dirt = lam("dirt", () => ({ map: dirtTex() }));
-  const cmu = lam("cmu", () => ({ map: cmuTex(), color: "#f2e2c8" })); // warm multiplier counters the blue-violet shade (never lavender)
-  const conc = lam("conc", () => ({ map: rep(stoneHD("concYard", ["#b9b4aa", "#aaa59a", "#c2bdb2", "#9d988e"], "#8a857a"), 1, 1) }));
-  const wood = lam("plywood", () => ({ map: planksHD() }));
-  const steel = lam("steelYard", () => ({ color: "#7d8088" }));
-  const rust = lam("rebar", () => ({ map: rebarTex() }));
-  const ochre = lam("ochrePaint", () => ({ color: "#c98a3a" }));
-  const teal = lam("tealPaint", () => ({ color: "#3f7a7a" }));
+  const r = rng(2411);
+  const grass = lam("grassBank", () => ({ map: rep(grassHD(), 22, 16) }));
+  const waterMat = lam("lakeWater", () => ({ map: rep(waterNear(), 14, 12), color: "#d8f4f8" }));
+  const farWater = lam("lakeFar", () => ({ map: rep(waterFar(), 8, 4), color: "#cfe9f6" }));
+  const deck = lam("dockPlanks", () => ({ map: planksHD(), color: "#f0d9b5" }));
+  const post = lam("dockPost", () => ({ color: "#7c5b3e" }));
+  const rope = lam("buntRope", () => ({ color: "#d8ccb2" }));
+  const leaf1 = lam("leafA", () => ({ color: "#4c8a52" }));
+  const leaf2 = lam("leafB", () => ({ color: "#68a256" }));
+  const trunk = lam("trunk", () => ({ color: "#7b5638" }));
+  const cream = lam("houseCream", () => ({ map: stoneHD("houseCream", ["#efe2c6", "#e4d5b6", "#f4e8cf"], "#c8b99b"), color: "#fff6e8" }));
+  const rose = lam("houseRose", () => ({ map: brick(), color: "#f0b9a8" }));
+  const ochre = lam("houseOchre", () => ({ color: "#e8b967" }));
+  const slate = lam("roofSlate", () => ({ map: roofHD("#5b6a84"), color: "#e0e6f0" }));
+  const terracotta = lam("roofTerra", () => ({ map: roofHD("#b35a3c"), color: "#f3cfb8" }));
+  const win = lam("window", () => ({ color: "#3d5a75" }));
+  const flagRed = lam("flagRed", () => ({ color: "#d94d45" }));
+  const flagYel = lam("flagYel", () => ({ color: "#f2c34b" }));
+  const flagBlue = lam("flagBlue", () => ({ color: "#4b8ec4" }));
+  const flags = [flagRed, flagYel, flagBlue];
+  const stonePath = lam("shoreStone", () => ({ map: rep(stoneHD("shorePath"), 2, 2), color: "#e8deca" }));
 
-  // ground: big dirt plane at y=0 (hero stands at origin); slab is a flat painted patch ON it (no occluding box)
-  const gg = new THREE.PlaneGeometry(240, 240); gg.rotateX(-Math.PI / 2);
-  b.add(gg, dirt, new THREE.Matrix4().makeTranslation(0, 0, -20));
-  const slab = new THREE.PlaneGeometry(5.2, 5.2); slab.rotateX(-Math.PI / 2);
-  b.add(slab, conc, new THREE.Matrix4().makeTranslation(0, 0.02, -1.2));
-  // half-built block wall behind (z=-14, x -14..14), height varies — unfinished top edge; warm sandstone (never lavender)
-  for (let x = -14; x < 14; x += 2.8) {
-    const hh = 2.2 + 0.9 * Math.abs(Math.sin(x * 0.7));
-    b.add(quad(V(x, 0, -12), V(x + 2.7, 0, -12), V(x + 2.7, hh, -12), V(x, hh, -12), 1, hh / 4), cmu);
-    b.add(quad(V(x + 2.7, 0, -12.4), V(x, 0, -12.4), V(x, hh, -12.4), V(x + 2.7, hh, -12.4), 1, hh / 4), cmu);
-    b.add(boxGeo(V(x, hh - 0.06, -12.4), V(x + 2.7, hh + 0.12, -12), 2.7), cmu);
+  // near grassy bank (z 2.5..122) and lake surface (z 2.5..-217)
+  const gg = new THREE.PlaneGeometry(160, 120); gg.rotateX(-Math.PI / 2);
+  b.add(gg, grass, new THREE.Matrix4().makeTranslation(0, 0, 62.5));
+  const w1 = new THREE.PlaneGeometry(300, 80); w1.rotateX(-Math.PI / 2);
+  b.add(w1, waterMat, new THREE.Matrix4().makeTranslation(0, -0.22, -37.5));
+  const w2 = new THREE.PlaneGeometry(360, 160); w2.rotateX(-Math.PI / 2);
+  b.add(w2, farWater, new THREE.Matrix4().makeTranslation(0, -0.21, -158));
+  // shoreline pebbles strip
+  b.add(boxGeo(V(-80, -0.04, 2.3), V(80, 0.02, 3.3), 3), stonePath);
+
+  // wooden dock: 20 planks, support posts, two mooring cleats
+  for (let i = 0; i < 20; i++) {
+    const z = 2.7 - i * 0.58;
+    b.add(boxGeo(V(-2.6, 0.04, z - 0.54), V(2.6, 0.12, z), 2.6), deck);
   }
-  // columns of the frame (two rows, receding) — start above head height, off-axis
-  for (const [cx, cz] of [[-8, -14], [8, -14], [-8, -24], [8, -24]] as const) {
-    b.add(boxGeo(V(cx - 0.45, 0, cz - 0.45), V(cx + 0.45, 9, cz + 0.45), 3), conc);
+  for (const x of [-2.35, 2.35]) for (const z of [2.5, -2.0, -6.5, -8.6]) {
+    b.add(new THREE.CylinderGeometry(0.11, 0.12, 1.1, 8).translate(0, 0.55, 0), post, new THREE.Matrix4().makeTranslation(x, -0.5, z));
   }
-  // floor plate on the frame at y=6 (behind, above sight lines for low cams)
-  b.add(boxGeo(V(-8.6, 6, -24.6), V(8.6, 6.35, -13.4), 4), conc);
-  // scaffold tower right-back (x~7, z~-9)
-  const sc = (x0: number, z0: number, hh2: number) => {
-    for (const dx of [-1, 1]) for (const dz of [-1, 1])
-      b.add(new THREE.CylinderGeometry(0.05, 0.05, hh2, 8).translate(0, hh2 / 2, 0), steel, new THREE.Matrix4().makeTranslation(x0 + dx * 0.9, 0, z0 + dz * 0.9));
-    for (let lv = 1; lv <= 3; lv++) {
-      const y = (hh2 / 3) * lv;
-      b.add(boxGeo(V(x0 - 1, y - 0.05, z0 - 1), V(x0 + 1, y + 0.05, z0 + 1), 2), wood);
+  b.add(boxGeo(V(-2.62, 0.01, -8.9), V(2.62, 0.16, -8.65), 2), post);
+  for (const x of [-2.4, 2.4]) b.add(boxGeo(V(x - 0.16, 0.12, 2.0), V(x + 0.16, 0.24, 2.35), 0.4), post);
+
+  // festive bunting poles + triangular flags (competition atmosphere, no text)
+  for (const x of [-4.6, 4.6]) {
+    b.add(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 8).translate(0, 2.2, 0), post, new THREE.Matrix4().makeTranslation(x, 0, -1.5));
+  }
+  const flagN = 12;
+  for (let i = 0; i < flagN; i++) {
+    const u = i / flagN, u2 = (i + 1) / flagN;
+    const x0 = -4.6 + 9.2 * u, x1 = -4.6 + 9.2 * u2;
+    const sag = (x: number) => 4.05 - 0.75 * (1 - ((x / 4.6) ** 2));
+    const y0 = sag(x0), y1 = sag(x1);
+    b.add(quad(V(x0, y0 - 0.03, -1.5), V(x1, y1 - 0.03, -1.5), V(x1, y1 + 0.03, -1.5), V(x0, y0 + 0.03, -1.5), 1, 1), rope);
+    b.add(tri(V(x0, y0, -1.5), V(x1, y1, -1.5), V((x0 + x1) / 2, (y0 + y1) / 2 - 0.62, -1.5)), flags[i % 3]);
+    b.add(tri(V(x0, y0, -1.48), V((x0 + x1) / 2, (y0 + y1) / 2 - 0.62, -1.48), V(x1, y1, -1.48)), flags[i % 3]);
+  }
+
+  // far shore: green hill band + treeline + small colourful town houses
+  b.add(boxGeo(V(-140, -0.3, -54), V(140, 0.35, -44), 10), grass);
+  for (let i = 0; i < 34; i++) {
+    const x = -68 + i * 4.1 + (r() - 0.5) * 1.8;
+    const z = -46 - r() * 14;
+    const h = 3.6 + r() * 3.8;
+    b.add(new THREE.CylinderGeometry(0.18, 0.24, h * 0.42, 7).translate(0, h * 0.21, 0), trunk, new THREE.Matrix4().makeTranslation(x, 0.2, z));
+    b.add(new THREE.ConeGeometry(h * 0.30, h * 0.78, 9).translate(0, h * 0.62, 0), i % 2 ? leaf1 : leaf2, new THREE.Matrix4().makeTranslation(x, 0.2, z));
+  }
+  const house = (x: number, z: number, w: number, h: number, wall: THREE.Material, roof: THREE.Material) => {
+    b.add(boxGeo(V(x, 0.2, z - 3.2), V(x + w, 0.2 + h, z), 3.2), wall);
+    // pitched roof as two wide quads
+    const peak = 0.2 + h + w * 0.28;
+    b.add(tri(V(x - 0.15, 0.2 + h, z + 0.15), V(x + w + 0.15, 0.2 + h, z + 0.15), V(x + w / 2, peak, z - 1.6)), roof);
+    b.add(tri(V(x + w + 0.15, 0.2 + h, z - 3.35), V(x - 0.15, 0.2 + h, z - 3.35), V(x + w / 2, peak, z - 1.6)), roof);
+    // windows + door on the lake-facing wall
+    for (const dx of [w * 0.22, w * 0.7]) {
+      b.add(quad(V(x + dx - 0.36, 0.2 + h * 0.46, z + 0.01), V(x + dx + 0.36, 0.2 + h * 0.46, z + 0.01),
+        V(x + dx + 0.36, 0.2 + h * 0.46 + 0.72, z + 0.01), V(x + dx - 0.36, 0.2 + h * 0.46 + 0.72, z + 0.01), 1, 1), win);
     }
+    b.add(quad(V(x + w * 0.44, 0.2, z + 0.02), V(x + w * 0.56, 0.2, z + 0.02),
+      V(x + w * 0.56, 0.2 + h * 0.38, z + 0.02), V(x + w * 0.44, 0.2 + h * 0.38, z + 0.02), 1, 1), post);
   };
-  sc(7, -9, 6);
-  sc(-12, -8, 4.5);
-  // mixer (far left-back, clear of every hero sight line): drum + stand + chute
-  const drum = new THREE.SphereGeometry(0.62, 20, 14);
-  b.add(drum, ochre, new THREE.Matrix4().compose(V(-8.5, 1.15, -10.5), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.6), V(1, 0.9, 1)));
-  b.add(boxGeo(V(-9.0, 0, -11.0), V(-8.0, 0.55, -10.0), 1.5), steel);
-  b.add(quad(V(-8.0, 0.9, -10.2), V(-6.8, 0.35, -9.0), V(-6.65, 0.42, -8.85), V(-7.9, 1.0, -10.05), 1.5, 1), steel);
-  // wheelbarrow (left mid-ground, clear of every lens path)
-  b.add(boxGeo(V(-3.2, 0.35, 0.8), V(-1.9, 0.85, 1.7), 1.5), teal);
-  b.add(quad(V(-1.9, 0.85, 1.25), V(-1.2, 0.9, 1.35), V(-1.2, 0.98, 1.45), V(-1.9, 0.92, 1.35), 1, 1), steel);
-  const wheel = new THREE.TorusGeometry(0.28, 0.07, 8, 20);
-  b.add(wheel, steel, new THREE.Matrix4().compose(V(-1.75, 0.28, 1.25), new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2), V(1, 1, 1)));
-  // rebar bundle (right mid-ground on blocks, parallel to the wall): rusted bars
-  for (let i = 0; i < 6; i++) {
-    const rod = new THREE.CylinderGeometry(0.035, 0.035, 5.2, 6); rod.rotateZ(Math.PI / 2);
-    b.add(rod, rust, new THREE.Matrix4().makeTranslation(4.2, 0.28 + (i % 2) * 0.09, -1.2 + (i >> 1) * 0.16));
+  const homes: [number, number, number, number, THREE.Material, THREE.Material][] = [
+    [-26, -56, 5.4, 4.4, cream, terracotta], [-17.5, -59, 4.8, 5.2, rose, slate],
+    [-9.5, -55, 5.8, 4.2, ochre, terracotta], [4.5, -57, 5.2, 4.8, cream, slate],
+    [13.5, -55, 6.0, 4.0, rose, terracotta], [23, -59, 5.0, 5.0, ochre, slate],
+  ];
+  for (const h of homes) house(...h);
+
+  // a few rocks and reed clumps near the shore, well off the hero sight lines
+  for (const [x, z] of [[-10, 2.1], [-7, 2.4], [8.5, 2.2], [12, 2.6], [-14, 2.7]] as const) {
+    b.add(new THREE.DodecahedronGeometry(0.45 + r() * 0.35, 0), stonePath, new THREE.Matrix4().makeTranslation(x, 0.05, z));
+    for (let k = 0; k < 5; k++) {
+      b.add(new THREE.CylinderGeometry(0.02, 0.035, 0.7 + r() * 0.5, 5), leaf2,
+        new THREE.Matrix4().makeTranslation(x + (r() - 0.5) * 0.8, 0.35, z + (r() - 0.5) * 0.4));
+    }
   }
-  b.add(boxGeo(V(2.0, 0, -1.6), V(2.4, 0.22, -0.7), 1), conc);
-  b.add(boxGeo(V(5.9, 0, -1.6), V(6.3, 0.22, -0.7), 1), conc);
-  // low stone curb ring marking his spot (top y=0.12, hero sits on the slab inside it)
-  b.add(boxGeo(V(-1.15, 0, -1.05), V(1.15, 0.12, -0.85), 2), lam("plinthStone", () => ({ map: rep(stoneHD("plinthHD"), 1, 1) })));
-  b.add(boxGeo(V(-1.15, 0, 0.85), V(1.15, 0.12, 1.05), 2), lam("plinthStone", () => ({ map: rep(stoneHD("plinthHD"), 1, 1) })));
-  b.add(boxGeo(V(-1.15, 0, -1.05), V(-0.95, 0.12, 1.05), 2), lam("plinthStone", () => ({ map: rep(stoneHD("plinthHD"), 1, 1) })));
-  b.add(boxGeo(V(0.95, 0, -1.05), V(1.15, 0.12, 1.05), 2), lam("plinthStone", () => ({ map: rep(stoneHD("plinthHD"), 1, 1) })));
-  // sand pile (left-back) + gravel pile (right-mid): cones
-  const cone = (x: number, z: number, r: number, h: number, m: THREE.Material) => {
-    const c = new THREE.ConeGeometry(r, h, 24, 1);
-    b.add(c, m, new THREE.Matrix4().makeTranslation(x, h / 2, z));
-  };
-  cone(-9, -3, 2.2, 1.5, lam("sandPile", () => ({ color: "#d9c08a" })));
-  cone(10, -5, 2.6, 1.7, lam("gravelPile", () => ({ color: "#9a958c" })));
-  // site fence posts + top rail far behind (z=-20) — low, won't block cams
-  for (let x = -20; x <= 20; x += 4) b.add(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 8).translate(0, 0.9, 0), steel, new THREE.Matrix4().makeTranslation(x, 0, -20));
-  b.add(boxGeo(V(-21, 1.65, -20.05), V(21, 1.78, -19.95), 4), steel);
+  // small trophy table on the bank right, clear of all camera rays
+  b.add(boxGeo(V(5.2, 0, 4.0), V(7.2, 0.78, 5.1), 2), deck);
+  for (const [x, z] of [[5.35, 4.15], [7.05, 4.15], [5.35, 4.95], [7.05, 4.95]] as const)
+    b.add(boxGeo(V(x, 0, z), V(x + 0.12, 0.78, z + 0.12), 0.2), post);
   b.build(root);
-  return { dirt, conc };
 };

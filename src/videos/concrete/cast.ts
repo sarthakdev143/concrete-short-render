@@ -1,8 +1,8 @@
-﻿// Hero + workers as lit flat sprites on the NOINK layer (template Pool/Actor/Fx system).
-// Story beats are driven by story.ts state functions; reactions use a 2-frame lead before the word.
+﻿// Cast and effects as lit flat cards on the NOINK layer, staged per shot from story.ts.
 import * as THREE from "three";
-import { Pen, fxShadow, fxContact, bodyFront, bodyHero, fxPour, fxDustRing, fxXray, WORKER, soldier, townsfolk, Expr } from "./toon";
-import { FPS, W, stoneAt, drinkAt, bellyAt, heroPose, phoneAt, xrayAt, shakeAt, slumpAt, smooth } from "./story";
+import { Pen, fxShadow, fxContact, bodyFront, fxBurst, fxSplash, fxStars, ANGLER, RIVAL_A, RIVAL_B, LANDLORD, JUDGE, townsfolk, Expr,
+  fxTape, fxCalendar, fxRod, fxBait, fxFish, fxTrophy, fxRulebook, fxLaw, fxHazard, fxRent, fxConfetti } from "./toon";
+import { FPS, W, growthAt, castAt, fightAt, cheerAt, stampAt, leanAt, smooth } from "./story";
 import { NOINK } from "./ink";
 import { cardShade, blobMaterial, CARD_K } from "./cardshade";
 import { LIGHTS } from "./lights";
@@ -49,8 +49,8 @@ export class Pool {
 const blank = (() => { const c = document.createElement("canvas"); c.width = c.height = 2; return new THREE.CanvasTexture(c); })();
 export const SU = 0.00216;
 const BODY = (() => { const g = new THREE.PlaneGeometry(600 * SU, 1000 * SU); g.translate(0, (975 - 500) * SU, 0); return g; })();
+const HERO_GEO = BODY;
 const CARD = new THREE.PlaneGeometry(1, 1);
-const HERO_GEO = BODY; // hero uses the template 600x1000 card exactly (same offsets, same scale)
 
 export class Actor {
   mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; dmat: THREE.MeshDepthMaterial; r: Req | null = null;
@@ -114,81 +114,143 @@ const lidAt = (t: number, i: number, swaps: number[] = []) => {
   }
   return 0;
 };
-const heroExpr = (t: number): Expr => {
-  if (t < W.tombstone - LEAD) return t < 3.0 ? "grin" : "shock";
-  if (t < W.greyRuin - LEAD) return "pained";
-  if (t < W.diaphragm - LEAD) return "shock";
-  if (t < W.monument - LEAD) return "pained";
-  if (t < W.petrified - LEAD) return "dazed";
-  return "neutral"; // stone: eyes shut via blink=1 once s>0.6 (toon)
-};
-const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
-  void k;
-  const col = "#3d3a4a";
+const blob = (out: Stage, x: number, y: number, z: number, sc = 1) => {
+  const col = "#4a4658";
   out.fx.push({ key: `blob|contact|${col}`, cw: 128, ch: 128, draw: (p) => fxContact(p, col), x, y: y + 0.02, z, w: 0.55 * sc, h: 0.42 * sc, flat: true, rot: 0 });
-  out.fx.push({ key: "blob|shadow|#4a4658", cw: 128, ch: 256, draw: (p) => fxShadow(p, "#4a4658"), x, y: y + 0.018, z, w: 0.72 * sc, h: 2.2 * sc, flat: true, rot: 0 });
+  out.fx.push({ key: "blob|shadow|#3d3a4a", cw: 128, ch: 256, draw: (p) => fxShadow(p, "#3d3a4a"), x, y: y + 0.018, z, w: 0.72 * sc, h: 2.2 * sc, flat: true, rot: 0 });
+};
+const fx = (out: Stage, key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number, extra: Partial<FxPlace> = {}) => {
+  out.fx.push({ key, cw, ch, draw, x, y, z, w, h, ...extra });
 };
 
 export type Stage = { places: Place[]; fx: FxPlace[] };
-const SWAPS = [W.tombstone, W.greyRuin, W.diaphragm, W.monument, W.petrified, W.sets, W.trapped, W.forever];
+const SWAPS = [W.dropped, W.catfish, W.foul, W.anatomy, W.trophy, W.license];
+
+const heroExpr = (t: number): Expr => {
+  if (t < W.dumbass - LEAD) return "grin";
+  if (t < W.jeans - LEAD) return "stern";
+  if (t < W.competition - LEAD) return "dazed";
+  if (t < W.dropped - LEAD) return "neutral";
+  if (t < W.catfish - LEAD) return "grin";
+  if (t < W.rulebook - LEAD) return "shock";
+  if (t < W.anatomy - LEAD) return "grin";
+  return "laugh";
+};
 
 export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   const out: Stage = { places: [], fx: [] };
-  const s = stoneAt(t), belly = bellyAt(t), drink = drinkAt(t), pose = heroPose(t);
-  const phone = phoneAt(t), xray = xrayAt(t), shake = shakeAt(t), slump = slumpAt(t);
-  const heroY = pose === "stand" ? 0.12 : pose === "kneel" ? 0.10 : 0.12;
   const d = cam.pos.distanceTo(new THREE.Vector3(0, 1.2, 0));
-  const [hw, hh2, hk] = tier(d);
+  const [hw, h2, hk] = tier(d);
   const lid = lidAt(t, 7, SWAPS);
   const expr = heroExpr(t);
-  const tilt = 3 * smooth((t - W.diaphragm) / 2.5) + 1.5 * smooth((t - W.sets) / 2);
-  const headTilt = 6 * smooth((t - W.petrified) / 2.5) + 10 * slump;
-  out.places.push({
-    key: `hero|${q(s, 40)}|${q(belly, 40)}|${q(drink, 30)}|${q(phone, 20)}|${q(xray, 20)}|${q(shake, 20)}|${q(slump, 20)}|${expr}|${q(lid, 4)}|${q(tilt, 10)}|${q(headTilt, 10)}|${pose}`,
-    geo: "hero", x: 0, y: heroY, z: 0, scale: 1, yaw: 0,
-    size: [hw, hh2, hk],
-    draw: (p) => bodyHero(p, WORKER, { expr, blink: lid, s, belly, drink, pose, tilt, headTilt, holdPhone: phone, xray, shake, slump }),
-  });
-  blob(out, 0, heroY + 0.01, 0, 1, 1);
-  // X-ray cutaway card during the intestines beat (shot 8): framed over the belly, readable size
-  if (id === 8) {
-    const ph = q(((t * 0.6) % 1), 20);
-    out.fx.push({ key: `xray${ph}`, cw: 600, ch: 800, draw: (p) => fxXray(p, ph), x: 0, y: 0.62, z: 0.5, w: 1.05, h: 1.4 });
-  }
-  // dust ring on the petrify snap + finale
-  for (const [bt, dur] of [[W.petrified, 1.2], [W.forever, 1.4]] as const) {
-    const u = (t - bt) / dur;
-    if (u >= 0 && u < 1) {
-      const ph = q(u, 24);
-      out.fx.push({ key: `dust${ph}`, cw: 400, ch: 400, draw: (p) => fxDustRing(p, ph), x: 0, y: 0.7, z: 0.2, w: 3.2, h: 3.2, soft: true });
-    }
-  }
-  // two workers laughing in the background during the hook (shots 1-3), reacting at "sits" (shot 6)
-  if (id <= 3 || id === 6) {
-    const spots: [number, number, number][] = [[-3.6, 0, -5.5], [3.9, 0, -6.5]];
-    spots.forEach(([x, y, z], i) => {
-      const o = soldier(i + 1, { jacket: i ? "#8c3b4a" : "#3f6fb5", hat: "cap", cap: "#3b3f52", rifle: false });
-      const dd = cam.pos.distanceTo(new THREE.Vector3(x, y + 1.2, z));
-      const [w, h, k] = tier(dd);
-      const laugh = t < W.tombstone - LEAD ? "laugh" : "grin";
-      out.places.push({
-        key: `w${i}|${laugh}|${q(lidAt(t, 40 + i), 4)}`, x, y, z, scale: 1, yaw: 0, size: [w, h, k],
-        draw: (p) => bodyFront(p, o, { mode: "stand", expr: laugh as Expr, blink: lidAt(t, 40 + i), lift: 0 }),
-      });
-      blob(out, x, y, z, 1, 1);
-    });
-  }
-  // background bystander by the wall in wide shots (shots 5, 9, 13)
-  if (id === 5 || id === 9 || id === 13) {
-    const o = townsfolk(2);
-    const dd = cam.pos.distanceTo(new THREE.Vector3(-5.5, 1.2, -9));
+  const growth = growthAt(t), cast = castAt(t), fight = fightAt(t), cheer = cheerAt(t), stamp = stampAt(t), lean = leanAt(t);
+  const sprite = (key: string, o: ReturnType<typeof townsfolk>, x: number, y: number, z: number,
+    e: Expr, opts: Parameters<typeof bodyFront>[2] = {}, scale = 1) => {
+    const dd = cam.pos.distanceTo(new THREE.Vector3(x, y + 1.2, z));
     const [w, h, k] = tier(dd);
     out.places.push({
-      key: `bystander|${q(lidAt(t, 55), 4)}`, x: -5.5, y: 0, z: -9, scale: 1, yaw: 0, size: [w, h, k],
-      draw: (p) => bodyFront(p, o, { mode: "stand", expr: "nervous", blink: lidAt(t, 55), lift: 0 }),
+      key: `${key}|${e}|${q(lidAt(t, Math.round(x * 13 + z * 7 + 40)), 4)}|${q(opts.tilt ?? 0, 10)}|${q(opts.lift ?? 60, 10)}`,
+      x, y, z, scale, size: [w, h, k],
+      draw: (p) => bodyFront(p, o, { mode: "stand", expr: e, blink: lidAt(t, Math.round(x * 13 + z * 7 + 40)), ...opts }),
     });
-    blob(out, -5.5, 0, -9, 1, 1);
+    blob(out, x, y, z, scale);
+  };
+  const hy = 0.12; // dock top
+  const heroOpts: Parameters<typeof bodyFront>[2] = {
+    mode: id === 4 ? "stroll" : "stand", phase: t * 1.1,
+    expr, blink: lid, tilt: 15 * lean - 3 * cheer, headTilt: 6 * lean - 8 * cheer,
+    lift: id === 11 ? 110 : id === 12 || id === 13 ? 65 + 25 * lean : 60 + 30 * cheer,
+    wave: cheer > 0.4 ? 0.7 : 0,
+    seed: 3,
+  };
+  out.places.push({
+    key: `hero|${expr}|${q(lid, 4)}|${q(heroOpts.tilt ?? 0, 10)}|${q(heroOpts.lift ?? 60, 10)}|${q(cheer, 20)}|${q(lean, 20)}|${id === 4 ? "walk" : "stand"}`,
+    geo: "hero", x: 0, y: hy, z: 0, scale: 1, yaw: 0, size: [hw, h2, hk],
+    draw: (p) => bodyFront(p, ANGLER, heroOpts),
+  });
+  blob(out, 0, hy, 0, 1);
+
+  // SHOT 2: tape measure + smug hero
+  if (id === 2) {
+    const u = smooth((t - W.finished) / 1.4);
+    fx(out, `tape${q(u, 25)}`, 600, 220, (p) => fxTape(p, u), 1.05, 1.28, 0.65, 1.45, 0.53);
   }
-  void LIGHTS;
+  // SHOT 3 & 5: ten-day calendar / growth montage
+  if (id === 3 || id === 5) {
+    const day = growth * 10;
+    fx(out, `cal${q(day, 10)}`, 500, 500, (p) => fxCalendar(p, day), id === 3 ? -1.2 : 1.05, 1.35, 0.55, 1.05, 1.05);
+    if (id === 5) fx(out, `tapeG${q(growth, 20)}`, 600, 220, (p) => fxTape(p, growth), -1.0, 0.75, 0.55, 1.35, 0.5);
+  }
+  // SHOT 6 & 7: jeans become a public hazard
+  if (id === 6 || id === 7) {
+    fx(out, `haz${q(t * 2, 15)}`, 500, 400, (p) => fxHazard(p, t), -1.05, 0.42, 1.0, 1.1, 0.88);
+    fx(out, "tapeLow", 600, 220, (p) => fxTape(p, t), 0.75, 0.42, 0.85, 1.2, 0.44);
+  }
+  // SHOT 7 & 8: landlord + rent by the foot
+  if (id === 7) sprite("landlord", LANDLORD, 2.0, 0, 3.0, "stern", { tilt: -3, lift: 95 });
+  if (id === 8) {
+    sprite("landlordCU", LANDLORD, 0.85, 0, 1.8, "stern", { tilt: -4, lift: 105 });
+    fx(out, `rent${q(t * 2, 15)}`, 600, 400, (p) => fxRent(p, t), -0.9, 0.85, 0.55, 1.45, 0.95);
+  }
+  // SHOT 1, 9, 10, 16: rival anglers & crowd
+  if (id === 1 || id === 9 || id === 10) {
+    sprite("rivalA", RIVAL_A, -2.05, hy, -3.0, t < W.competition ? "grin" : "stern", { lift: 80, tilt: 4 });
+    fx(out, `rodA${q(t, 12)}`, 600, 800, (p) => fxRod(p, t), -2.35, 1.65, -3.4, 1.15, 1.55);
+    sprite("rivalB", RIVAL_B, 2.05, hy, -3.2, "stern", { lift: 75, tilt: -3 });
+    fx(out, `rodB${q(t, 12)}`, 600, 800, (p) => fxRod(p, t + 1.7), 2.3, 1.65, -3.6, 1.15, 1.55);
+    fx(out, `baitA${q(t, 12)}`, 360, 360, (p) => fxBait(p, t), -1.55, 0.45, -2.6, 0.5, 0.5);
+    if (id !== 1) {
+      sprite("rivalC", RIVAL_A, -4.5, 0, 4.6, "grin", { lift: 70, mirror: false }, 1);
+      sprite("fanA", townsfolk(2), 5.0, 0, 4.4, "laugh", { wave: 0.5 });
+      sprite("fanB", townsfolk(4), -6.2, 0, 5.2, "grin", {});
+    }
+  }
+  // SHOT 11: deadpan empty hands; a confused rival in the back
+  if (id === 11) sprite("confused", RIVAL_B, -2.2, hy, -2.2, "dazed", { headTilt: 12 });
+  // SHOT 12: splash where the living line hits the lake
+  if (id === 12 && cast > 0.55) {
+    const u = q((t - W.dropped) / 1.1, 20);
+    fx(out, `splashC${u}`, 400, 400, (p) => fxSplash(p, Math.min(1, Math.max(0, u))), -1.1, 0.1, -6.2, 1.6, 1.2, { soft: true });
+  }
+  // SHOT 13: catfish breach + big splash + burst
+  if (id === 13 || id === 14) {
+    const breach = id === 13 ? fight : 0.6;
+    fx(out, `fish${q(t * 4, 20)}`, 900, 600, (p) => fxFish(p, t), -1.25, 0.55 + 0.45 * breach, -5.9, 3.1, 2.07);
+    const u = Math.min(1, Math.max(0, (t - W.catfish) / 1.3));
+    fx(out, `splashF${q(u, 18)}`, 400, 400, (p) => fxSplash(p, u), -1.25, 0.05, -5.9, 3.4, 2.1, { soft: true });
+    if (id === 13 && u < 0.75) fx(out, `burst${q(u, 18)}`, 400, 400, (p) => fxBurst(p, u, "#fff3b0", 12, 40, 220), -1.25, 0.75, -5.6, 2.4, 2.4, { soft: true });
+  }
+  // SHOT 14: judges call foul
+  if (id === 14) {
+    sprite("judgeA", JUDGE, 1.35, hy, -1.4, "shock", { lift: 115, tilt: 6 });
+    sprite("judgeB", JUDGE, -1.85, hy, -2.1, "stern", { lift: 100, tilt: -6 });
+    fx(out, "starsFoul", 400, 400, (p) => fxStars(p, (t * 0.6) % 1), 1.4, 2.0, -1.6, 0.9, 0.9, { soft: true });
+  }
+  // SHOT 15: the rulebook loophole
+  if (id === 15) {
+    const u = (t - W.rulebook) / 1.6;
+    fx(out, `rule${q(u, 24)}`, 800, 600, (p) => fxRulebook(p, u), 0.0, 1.2, 0.55, 1.9, 1.42);
+  }
+  // SHOT 16: trophy + confetti + cheering crowd
+  if (id === 16 || id === 18) {
+    fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), id === 16 ? 0.05 : 1.05, id === 16 ? 1.9 : 1.25, 0.4, id === 16 ? 1.0 : 0.8, id === 16 ? 1.4 : 1.12);
+    if (id === 16) {
+      const u = q((t - W.trophy) / 2.2, 24);
+      fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 1.8, 0.65, 3.4, 3.4, { soft: true });
+      fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 1.8, 0.5, 2.2, 2.2, { soft: true });
+      sprite("fanC", townsfolk(1), -4.6, 0, 4.2, "laugh", { wave: 0.9 });
+      sprite("fanD", townsfolk(3), 4.8, 0, 4.0, "laugh", { wave: 0.8 });
+    }
+  }
+  // SHOT 17 & 18: city official stamps the new law
+  if (id === 17) {
+    sprite("official", JUDGE, 1.15, 0, 1.6, "stern", { lift: 120, tilt: -8 });
+    fx(out, `law${q(stamp, 24)}`, 600, 700, (p) => fxLaw(p, stamp), -0.85, 1.15, 0.55, 1.15, 1.34);
+  }
+  if (id === 18) {
+    fx(out, "lawFinal", 600, 700, (p) => fxLaw(p, 1), -0.35, 1.3, 0.5, 1.3, 1.52);
+    sprite("officialFinal", JUDGE, 2.0, 0, 1.8, "stern", { lift: 105 });
+  }
+  void LIGHTS; void HERO_GEO; void fxStars;
   return out;
 };

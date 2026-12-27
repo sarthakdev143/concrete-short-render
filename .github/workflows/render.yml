@@ -1,13 +1,13 @@
-name: render-concrete-short
+name: render-fishing-short
 
-# Full render sharded across 4 matrix jobs (each renders ~288 frames via renderStill PNGs),
-# then a join job encodes + upscales + muxes. Trigger manually.
+# All voice/sound compute, frame rendering and encoding happens on GitHub Actions runners.
+# prepare -> frames (4 shards) -> join (encode, 2K upscale, mux, contact sheet).
 
 on:
   workflow_dispatch:
     inputs:
       scale:
-        description: "Render scale (0.6667 = 720x1280)"
+        description: "Render scale (0.6667 = 720x1280, upscaled to 1440x2560 in join)"
         default: "0.6667"
         required: true
 
@@ -15,7 +15,33 @@ permissions:
   contents: read
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install TTS + audio tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          python -m pip install --quiet edge-tts numpy
+      - name: Synthesize voice, word timings and -14 LUFS mix
+        run: python scripts/prepare_audio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared
+          path: |
+            audio/mix.wav
+            audio/voice.mp3
+            src/videos/concrete/words.json
+            src/videos/concrete/meta.json
+          retention-days: 3
+          if-no-files-found: error
+
   frames:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -24,30 +50,38 @@ jobs:
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared
+          path: .
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install deps (apt chrome libs + npm ci)
+      - name: Install deps
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg fonts-liberation > /dev/null
           npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
       - name: Render shard
         env:
           REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
         run: |
+          TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/concrete/meta.json'))['total_frames'])")
+          STEP=$(( (TOTAL + 3) / 4 ))
+          START=$(( ${{ matrix.shard }} * STEP ))
+          END=$(( START + STEP - 1 ))
+          if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
+          echo "shard ${{ matrix.shard }}: frames $START-$END of $TOTAL"
           mkdir -p out/concrete/frames
-          START=$(( ${{ matrix.shard }} * 288 ))
-          END=$(( START + 287 ))
-          if [ "$END" -gt 1150 ]; then END=1150; fi
-          echo "shard ${{ matrix.shard }}: frames $START-$END"
           node scripts/render-range.mjs $START $END ${{ inputs.scale }} out/concrete/frames
-          ls out/concrete/frames/f_*.png | wc -l
+          echo "rendered: $(ls out/concrete/frames/f_*.png | wc -l)"
       - uses: actions/upload-artifact@v4
         with:
           name: shard-${{ matrix.shard }}
@@ -56,24 +90,26 @@ jobs:
           if-no-files-found: error
 
   join:
-    needs: frames
+    needs: [prepare, frames]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Download shards
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           path: shards
           pattern: shard-*
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared
+          path: .
       - name: Merge frames
         run: |
           mkdir -p out/concrete/frames
-          cp shards/shard-*/f_*.png out/concrete/frames/ 2>/dev/null || true
-          echo "frames present: $(ls out/concrete/frames/f_*.png | wc -l) / 1151"
+          cp shards/shard-*/f_*.png out/concrete/frames/
+          TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/concrete/meta.json'))['total_frames'])")
+          echo "frames present: $(ls out/concrete/frames/f_*.png | wc -l) / $TOTAL"
+          test "$(ls out/concrete/frames/f_*.png | wc -l)" -eq "$TOTAL"
       - name: Encode 720p, upscale 2K, mux mix
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
@@ -83,6 +119,25 @@ jobs:
           ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -show_entries format=duration,size -of default=noprint_wrappers=1 out/concrete/final_2k.mp4
           ffmpeg -v error -i out/concrete/final_2k.mp4 -f null - && echo DECODE_OK
           ffmpeg -hide_banner -i out/concrete/final_2k.mp4 -vn -af loudnorm=print_format=json -f null - 2>&1 | grep -E "input_i|input_tp" || true
+      - name: Contact sheet for visual QA
+        run: |
+          TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/concrete/meta.json'))['total_frames'])")
+          STEP=$(( TOTAL / 12 ))
+          mkdir -p out/concrete/qa
+          for i in $(seq 0 11); do
+            FR=$(( i * STEP + 15 ))
+            if [ "$FR" -ge "$TOTAL" ]; then FR=$(( TOTAL - 1 )); fi
+            NUM=$(printf "%04d" "$FR")
+            cp "out/concrete/frames/f_${NUM}.png" "out/concrete/qa/q_$(printf '%02d' $i).png"
+          done
+          ffmpeg -y -v error -pattern_type glob -i 'out/concrete/qa/q_*.png' -vf "scale=270:480,tile=4x3:margin=6:padding=6:color=white" -frames:v 1 out/concrete/contact.jpg
+          ls -lh out/concrete/contact.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contact-sheet
+          path: out/concrete/contact.jpg
+          retention-days: 7
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: final-video
