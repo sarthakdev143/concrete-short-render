@@ -111,7 +111,8 @@ def bed(n: int) -> np.ndarray:
         out[s0:s0 + d] += 0.018 * (pluck + bass)
     # gentle pad so the gaps don't feel empty
     pad = 0.006 * (np.sin(2 * np.pi * 261.63 * t) + np.sin(2 * np.pi * 329.63 * t))
-    return (out + pad).astype(np.float32)
+    mono = (out + pad).astype(np.float32)
+    return np.stack([mono, mono], axis=1)
 
 
 def add_mono(buf: np.ndarray, sig: np.ndarray, at: float, gain: float = 1.0):
