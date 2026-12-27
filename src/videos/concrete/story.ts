@@ -21,7 +21,7 @@ export const lin = (pts: [number, number][], x: number) => {
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const at = (term: string, nth = 0) => {
-  const hits = WORDS.filter((w) => norm(w.w) === term);
+  const hits = WORDS.filter((w) => norm(w.w).includes(term));
   if (!hits[nth]) throw new Error(`missing word '${term}' #${nth}`);
   return hits[nth].s;
 };

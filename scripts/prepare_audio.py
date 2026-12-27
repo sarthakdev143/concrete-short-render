@@ -156,9 +156,10 @@ def main():
     mix[:d] += voice[:d] * 1.0
 
     def onset(term: str, nth: int = 0) -> float:
-        hits = [w["s"] for w in words if re.sub(r"[^a-z0-9]", "", w["w"].lower()) == term]
-        assert len(hits) > nth, f"missing word '{term}' #{nth}"
+        hits = [w["s"] for w in words if term in re.sub(r"[^a-z0-9]", "", w["w"].lower())]
+        assert len(hits) > nth, f"missing word '{term}' #{nth} in {[w['w'] for w in words]}"
         return hits[nth]
+    print("words tail:", [w["w"] for w in words[-12:]])
 
     add_mono(mix, sfx_burst("whoosh"), onset("dropped") - 0.08, 0.9)
     add_mono(mix, sfx_burst("splash"), onset("catfish") - 0.15, 1.0)
