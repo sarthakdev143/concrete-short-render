@@ -200,7 +200,7 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     fx(out, `rodB${q(t, 12)}`, 600, 800, (p) => fxRod(p, t + 1.7), 2.3, 1.65, -3.6, 1.15, 1.55);
     fx(out, `baitA${q(t, 12)}`, 360, 360, (p) => fxBait(p, t), -1.55, 0.45, -2.6, 0.5, 0.5);
     if (id !== 1) {
-      sprite("rivalC", RIVAL_A, -4.5, 0, 4.6, "grin", { lift: 70, mirror: false }, 1);
+      sprite("rivalC", RIVAL_A, -4.5, 0, 4.6, "grin", { lift: 70 }, 1);
       sprite("fanA", townsfolk(2), 5.0, 0, 4.4, "laugh", { wave: 0.5 });
       sprite("fanB", townsfolk(4), -6.2, 0, 5.2, "grin", {});
     }
