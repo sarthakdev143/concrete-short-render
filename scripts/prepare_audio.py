@@ -156,6 +156,7 @@ def main():
     mix[:d] += voice[:d] * 1.0
 
     def onset(term: str, nth: int = 0) -> float:
+        term = term.lower()
         hits = [w["s"] for w in words if term in re.sub(r"[^a-z0-9]", "", w["w"].lower())]
         assert len(hits) > nth, f"missing word '{term}' #{nth} in {[w['w'] for w in words]}"
         return hits[nth]
