@@ -24,7 +24,7 @@ TAIL = 1.15  # seconds of held final frame after the last word
 
 
 async def synth(text: str, mp3: Path):
-    comm = edge_tts.Communicate(text, VOICE, rate=RATE)
+    comm = edge_tts.Communicate(text, VOICE, rate=RATE, boundary="WordBoundary")
     words = []
     with mp3.open("wb") as f:
         async for chunk in comm.stream():
