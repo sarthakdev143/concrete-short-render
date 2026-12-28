@@ -1,0 +1,39 @@
+[2026-12-28T19:40:30.745Z] range 1215-1259 scale 0.6667 dir out/concrete/frames
+[2026-12-28T19:40:47.853Z] [warning] [.WebGL-0x17180048d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:40:47.855Z] [warning] [.WebGL-0x171800488e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:40:47.898Z] [warning] [.WebGL-0x17180048d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:41:06.264Z] [warning] [.WebGL-0x17180048d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:43:54.704Z] frame 1215 197.8s
+[2026-12-28T19:44:04.907Z] [warning] [.WebGL-0x9c40048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:44:04.907Z] [warning] [.WebGL-0x9c40048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:44:12.501Z] [warning] [.WebGL-0x9c40048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:44:20.081Z] [warning] [.WebGL-0x9c40048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:45:39.150Z] [warning] [.WebGL-0x7740048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:45:39.151Z] [warning] [.WebGL-0x7740048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:45:46.771Z] [warning] [.WebGL-0x7740048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:45:54.815Z] [warning] [.WebGL-0x7740048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:47:13.607Z] [warning] [.WebGL-0x3b4c00488e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:47:13.608Z] [warning] [.WebGL-0x3b4c00488e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:47:21.217Z] [warning] [.WebGL-0x3b4c00488e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:47:28.781Z] [warning] [.WebGL-0x3b4c00488e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:48:47.889Z] [warning] [.WebGL-0x2ae80048d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:48:47.891Z] [warning] [.WebGL-0x2ae80048d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:48:55.843Z] [warning] [.WebGL-0x2ae80048d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:49:03.408Z] [warning] [.WebGL-0x2ae80048d400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:50:22.608Z] [warning] [.WebGL-0x1cc0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:50:22.610Z] [warning] [.WebGL-0x1cc0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:50:30.203Z] [warning] [.WebGL-0x1cc0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:50:37.782Z] [warning] [.WebGL-0x1cc0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:51:46.944Z] frame 1220 94.7s
+[2026-12-28T19:51:57.531Z] [warning] [.WebGL-0x6c0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:51:57.533Z] [warning] [.WebGL-0x6c0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:52:05.206Z] [warning] [.WebGL-0x6c0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:52:12.828Z] [warning] [.WebGL-0x6c0048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:53:32.176Z] [warning] [.WebGL-0xf200048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:53:32.177Z] [warning] [.WebGL-0xf200048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:53:39.775Z] [warning] [.WebGL-0xf200048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:53:47.349Z] [warning] [.WebGL-0xf200048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[2026-12-28T19:55:06.620Z] [warning] [.WebGL-0x2580048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:55:06.621Z] [warning] [.WebGL-0x2580048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:55:14.238Z] [warning] [.WebGL-0x2580048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[2026-12-28T19:55:21.863Z] [warning] [.WebGL-0x2580048a300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
