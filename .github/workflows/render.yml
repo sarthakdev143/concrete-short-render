@@ -1,7 +1,7 @@
 name: render-fishing-short
 
 # All voice/sound compute, frame rendering and encoding happens on GitHub Actions runners.
-# prepare -> frames (16 shards) -> join (encode, 2K upscale, mux, contact sheet).
+# prepare -> frames (32 shards) -> join (encode, 2K upscale, mux, contact sheet).
 
 on:
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -74,7 +74,7 @@ jobs:
           REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
         run: |
           TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/concrete/meta.json'))['total_frames'])")
-          STEP=$(( (TOTAL + 15) / 16 ))
+          STEP=$(( (TOTAL + 31) / 32 ))
           START=$(( ${{ matrix.shard }} * STEP ))
           END=$(( START + STEP - 1 ))
           if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi

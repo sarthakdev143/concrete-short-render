@@ -2,7 +2,7 @@
 // Reuses the template's Batch / boxGeo / quad / tri / Strand primitives and paint.ts textures.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { rng, ctex, rep, grassHD, planksHD, roofHD, brick, stoneHD, waterNear, waterFar } from "./paint";
+import { rng, ctex, rep, grassHD, planksHD, roofHD, brick, stoneHD, water } from "./paint";
 import { twoTone } from "./shade";
 
 export type Kit = Record<string, THREE.Object3D>;
@@ -128,8 +128,8 @@ export const buildLake = (root: THREE.Object3D) => {
   const b = new Batch();
   const r = rng(2411);
   const grass = lam("grassBank", () => ({ map: rep(grassHD(), 22, 16) }));
-  const waterMat = lam("lakeWater", () => ({ map: rep(waterNear(), 14, 12), color: "#d8f4f8" }));
-  const farWater = lam("lakeFar", () => ({ map: rep(waterFar(), 8, 4), color: "#cfe9f6" }));
+  const waterMat = lam("lakeWater", () => ({ map: rep(water(), 12, 10), color: "#e8f6ff" }));
+  const farWater = lam("lakeFar", () => ({ map: rep(water(), 8, 4), color: "#dcecff" }));
   const deck = lam("dockPlanks", () => ({ map: planksHD(), color: "#f0d9b5" }));
   const post = lam("dockPost", () => ({ color: "#7c5b3e" }));
   const rope = lam("buntRope", () => ({ color: "#d8ccb2" }));

@@ -212,19 +212,18 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const u = q((t - W.dropped) / 1.1, 20);
     fx(out, `splashC${u}`, 400, 400, (p) => fxSplash(p, Math.min(1, Math.max(0, u))), -1.1, 0.1, -6.2, 1.6, 1.2, { soft: true });
   }
-  // SHOT 13 & 14: catfish breach + big splash + burst
-  if (id === 13 || id === 14) {
-    const breach = id === 13 ? fight : 0.6;
-    fx(out, `fish${q(t * 4, 20)}`, 900, 600, (p) => fxFish(p, t), -1.25, 0.55 + 0.45 * breach, -5.9, 3.1, 2.07);
-    const u = Math.min(1, Math.max(0, (t - W.catfish) / 1.3));
-    fx(out, `splashF${q(u, 18)}`, 400, 400, (p) => fxSplash(p, u), -1.25, 0.05, -5.9, 3.4, 2.1, { soft: true });
-    if (id === 13 && u < 0.75) fx(out, `burst${q(u, 18)}`, 400, 400, (p) => fxBurst(p, u, "#fff3b0", 12, 40, 220), -1.25, 0.75, -5.6, 2.4, 2.4, { soft: true });
+  // SHOT 13: catfish breaches high beside the hero, with a big splash + burst
+  if (id === 13) {
+    const u = Math.min(1, Math.max(0, (t - W.hooked) / 1.4));
+    fx(out, `fish${q(t * 4, 20)}`, 900, 600, (p) => fxFish(p, t), -1.15, 1.35 + 0.85 * fight, -3.0, 2.5, 1.67);
+    fx(out, `splashF${q(u, 18)}`, 400, 400, (p) => fxSplash(p, u), -1.15, 0.05, -3.0, 2.8, 1.9, { soft: true });
+    if (u < 0.8) fx(out, `burst${q(u, 18)}`, 400, 400, (p) => fxBurst(p, u, "#fff3b0", 12, 40, 220), -1.15, 1.8, -2.8, 2.2, 2.2, { soft: true });
   }
-  // SHOT 14: judges call foul
+  // SHOT 14: two judges flank the hero and call foul
   if (id === 14) {
-    sprite("judgeA", JUDGE, 0.4, hy, -1.0, "shock", { lift: 115, tilt: 6 });
-    sprite("judgeB", JUDGE, -0.5, hy, -2.2, "stern", { lift: 100, tilt: -6 });
-    fx(out, "starsFoul", 400, 400, (p) => fxStars(p, (t * 0.6) % 1), 0.4, 2.0, -1.2, 0.75, 0.75, { soft: true });
+    sprite("judgeA", JUDGE, -0.85, hy, -0.8, "shock", { lift: 115, tilt: 6 });
+    sprite("judgeB", JUDGE, 0.85, hy, -1.1, "stern", { lift: 100, tilt: -6 });
+    fx(out, "starsFoul", 400, 400, (p) => fxStars(p, (t * 0.6) % 1), -0.85, 2.05, -0.9, 0.65, 0.65, { soft: true });
   }
   // SHOT 15: the rulebook loophole (full card framed)
   if (id === 15) {

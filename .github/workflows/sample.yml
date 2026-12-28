@@ -1,0 +1,52 @@
+name: sample-frames
+# Fast 6-frame visual QA on a GitHub Actions runner (no local compute).
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Comma-separated frame numbers"
+        default: "60,420,908,945,1080,1330"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared
+          path: .
+        continue-on-error: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg fonts-liberation > /dev/null
+          npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Install Chrome for Remotion
+        run: npx remotion browser ensure
+      - name: Render sample frames
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
+        run: |
+          mkdir -p out/sample
+          for FR in $(echo "${{ inputs.frames }}" | tr ',' ' '); do
+            node scripts/render-range.mjs $FR $FR 0.6667 out/sample
+          done
+          ffmpeg -y -v error -pattern_type glob -i 'out/sample/f_*.png' -vf "scale=270:480,tile=3x2:margin=6:padding=6:color=white" -frames:v 1 out/sample/sheet.jpg
+          ls -lh out/sample/sheet.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-sheet
+          path: out/sample/sheet.jpg
+          retention-days: 3
+          if-no-files-found: error

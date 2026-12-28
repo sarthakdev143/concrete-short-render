@@ -72,8 +72,8 @@ export const SHOTS: ShotDef[] = [
   S(10, W.competition, W.rods, "day"),        // rival anglers with carbon rods & bait
   S(11, W.rods, W.need, "day"),               // hero empty-handed, deadpan
   S(12, W.need, W.lake, "day"),               // leans off dock, casts the living line
-  S(13, W.lake, W.catfish, "day"),            // line taut → huge splash + catfish breach
-  S(14, W.catfish, W.rulebook, "day"),        // judges call foul, pointing
+  S(13, W.lake, W.judges, "day"),             // line taut → huge splash + catfish breach
+  S(14, W.judges, W.rulebook, "day"),         // judges call foul, pointing
   S(15, W.rulebook, W.anatomy, "day"),        // rulebook loophole
   S(16, W.anatomy, W.legend, "day"),          // first place, gold trophy, confetti
   S(17, W.legend, W.law, "golden"),           // golden shift: city official stamps new law
@@ -134,8 +134,8 @@ const CAMS: Record<number, Key[]> = {
   10: [{ f: SHOTS[9].a, s: C(10, [3.8, 1.7, 5.8], [1.6, 1.2, -2], 0.0020, { fov: 42, roll: 0.02 }) }],
   11: [{ f: SHOTS[10].a, s: C(11, [0.25, 1.55, 3.0], [0, 1.35, 0], 0.0025, { fov: 36, roll: -0.02 }) }],
   12: [{ f: SHOTS[11].a, s: C(12, [1.9, 1.85, 5.3], [-0.5, 0.85, -3], 0.0022, { fov: 43, roll: 0.03 }) }],
-  13: [{ f: SHOTS[12].a, s: C(13, [2.4, 1.55, 6.6], [-0.8, 0.5, -5], 0.0023, { fov: 44, roll: -0.04 }) }],
-  14: [{ f: SHOTS[13].a, s: C(14, [1.8, 1.55, 4.8], [0, 1.25, -2], 0.0024, { fov: 44, roll: 0.03 }) }],
+  13: [{ f: SHOTS[12].a, s: C(13, [2.4, 1.7, 6.8], [-0.35, 1.35, -2.5], 0.0023, { fov: 46, roll: -0.04 }) }],
+  14: [{ f: SHOTS[13].a, s: C(14, [0.6, 1.6, 5.2], [0, 1.25, -1.5], 0.0024, { fov: 44, roll: 0.03 }) }],
   15: [{ f: SHOTS[14].a, s: C(15, [0.3, 1.45, 2.7], [0, 1.15, 0.3], 0.0022, { fov: 38, roll: -0.025 }) }],
   16: [{ f: SHOTS[15].a, s: C(16, [1.5, 1.6, 5.2], [0, 1.45, 0], 0.0022, { fov: 42, roll: 0.025 }) }],
   17: [{ f: SHOTS[16].a, s: C(17, [-2.0, 1.75, 5.6], [0, 1.2, 0], 0.0020, { fov: 44 }) }],
