@@ -153,7 +153,7 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
       x, y, z, scale, size: [w, h, k],
       draw: (p) => bodyFront(p, o, { mode: "stand", expr: e, blink: lidAt(t, Math.round(x * 13 + z * 7 + 40)), ...opts }),
     });
-    blob(out, x, y, z, scale);
+    if (z <= 3.2) blob(out, x, y, z, scale);
   };
   const hy = 0.12; // dock top
   const heroOpts: Parameters<typeof bodyFront>[2] = {
