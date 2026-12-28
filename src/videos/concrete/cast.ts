@@ -240,8 +240,8 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
       const pop = 0.6 + 0.4 * easeOut(Math.min(1, u0 * 6));
       const u = q(u0, 24);
       fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), 0.05, 2.42, 0.35, 0.65 * pop, 0.91 * pop);
-      fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 2.35, 0.45, 3.0, 3.0, { soft: true });
-      fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 2.42, 0.4, 2.1, 2.1, { soft: true });
+      fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 2.35, 0.30, 3.0, 3.0, { soft: true });
+      fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 2.42, 0.32, 2.1, 2.1, { soft: true });
     }
   }
   // SHOT 17 & 18: city official stamps the new law, trophy glints in the finale
@@ -251,7 +251,7 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   }
   if (id === 18) {
     fx(out, "lawFinal", 600, 700, (p) => fxLaw(p, 1), 0.0, 1.25, 0.5, 0.95, 1.11);
-    fx(out, "trophyCupFinal", 500, 700, (p) => fxTrophy(p, t), 0.35, 0.45, 0.9, 0.42, 0.59);
+    fx(out, "trophyCupFinal", 500, 700, (p) => fxTrophy(p, t), 0.35, 0.6, 0.9, 0.42, 0.59);
   }
   void LIGHTS; void HERO_GEO; void fxStars; void smooth;
   return out;
