@@ -171,7 +171,7 @@ export const buildLake = (root: THREE.Object3D) => {
 
   // festive bunting poles + triangular flags (competition atmosphere, no text)
   for (const x of [-4.6, 4.6]) {
-    b.add(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 8).translate(0, 2.2, 0), post, new THREE.Matrix4().makeTranslation(x, 0, -1.5));
+    b.add(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 8).translate(0, 2.2, 0), post, new THREE.Matrix4().makeTranslation(x, -0.22, -1.5));
   }
   const flagN = 12;
   for (let i = 0; i < flagN; i++) {

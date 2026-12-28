@@ -160,59 +160,59 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     mode: id === 4 ? "stroll" : "stand", phase: t * 1.1,
     expr, blink: lid, tilt: 15 * lean - 3 * cheer, headTilt: 6 * lean - 8 * cheer,
     lift: id === 11 ? 110 : id === 12 || id === 13 ? 65 + 25 * lean : 60 + 30 * cheer,
-    wave: cheer > 0.4 ? 0.7 : 0,
+    ...(cheer > 0.4 ? { wave: 0.7 } : {}),
     seed: 3,
   };
-  out.places.push({
-    key: `hero|${expr}|${q(lid, 4)}|${q(heroOpts.tilt ?? 0, 10)}|${q(heroOpts.lift ?? 60, 10)}|${q(cheer, 20)}|${q(lean, 20)}|${id === 4 ? "walk" : "stand"}`,
-    geo: "hero", x: 0, y: hy, z: 0, scale: 1, yaw: 0, size: [hw, h2, hk],
-    draw: (p) => bodyFront(p, ANGLER, heroOpts),
-  });
-  blob(out, 0, hy, 0, 1);
+  if (id !== 8 && id !== 15 && id !== 17 && id !== 18) {
+    out.places.push({
+      key: `hero|${expr}|${q(lid, 4)}|${q(heroOpts.tilt ?? 0, 10)}|${q(heroOpts.lift ?? 60, 10)}|${q(cheer, 20)}|${q(lean, 20)}|${id === 4 ? "walk" : "stand"}`,
+      geo: "hero", x: 0, y: hy, z: 0, scale: 1, yaw: 0, size: [hw, h2, hk],
+      draw: (p) => bodyFront(p, ANGLER, heroOpts),
+    });
+    blob(out, 0, hy, 0, 1);
+  }
 
-  // SHOT 2: tape measure + smug hero
+  // Shot framing is portrait 9:16: horizontal half-width is ~0.56 x vertical, so subjects stay near the look ray.
+  // SHOT 2: tape measure across the hero's waist
   if (id === 2) {
     const u = smooth((t - W.finished) / 1.4);
-    fx(out, `tape${q(u, 25)}`, 600, 220, (p) => fxTape(p, u), 1.05, 1.28, 0.65, 1.45, 0.53);
+    fx(out, `tape${q(u, 25)}`, 600, 220, (p) => fxTape(p, u), 0.15, 0.62, 0.65, 1.0, 0.37);
   }
   // SHOT 3 & 5: ten-day calendar / growth montage
   if (id === 3 || id === 5) {
     const day = growth * 10;
-    fx(out, `cal${q(day, 10)}`, 500, 500, (p) => fxCalendar(p, day), id === 3 ? -1.2 : 1.05, 1.35, 0.55, 1.05, 1.05);
-    if (id === 5) fx(out, `tapeG${q(growth, 20)}`, 600, 220, (p) => fxTape(p, growth), -1.0, 0.75, 0.55, 1.35, 0.5);
+    fx(out, `cal${q(day, 10)}`, 500, 500, (p) => fxCalendar(p, day), 0.05, id === 3 ? 0.8 : 1.25, 0.55, 0.85, 0.85);
+    if (id === 5) fx(out, `tapeG${q(growth, 20)}`, 600, 220, (p) => fxTape(p, growth), 0.0, 0.55, 0.75, 1.0, 0.37);
   }
   // SHOT 6 & 7: jeans become a public hazard
   if (id === 6 || id === 7) {
-    fx(out, `haz${q(t * 2, 15)}`, 500, 400, (p) => fxHazard(p, t), -1.05, 0.42, 1.0, 1.1, 0.88);
-    fx(out, "tapeLow", 600, 220, (p) => fxTape(p, t), 0.75, 0.42, 0.85, 1.2, 0.44);
+    fx(out, `haz${q(t * 2, 15)}`, 500, 400, (p) => fxHazard(p, t), 0.0, 0.38, 0.9, 0.75, 0.6);
   }
-  // SHOT 7 & 8: landlord + rent by the foot
-  if (id === 7) sprite("landlord", LANDLORD, 2.0, 0, 3.0, "stern", { tilt: -3, lift: 95 });
+  // SHOT 7 & 8: landlord arrives and charges rent by the foot
+  if (id === 7) sprite("landlord", LANDLORD, 0.0, hy, -2.2, "stern", { tilt: -3, lift: 95 });
   if (id === 8) {
-    sprite("landlordCU", LANDLORD, 0.85, 0, 1.8, "stern", { tilt: -4, lift: 105 });
-    fx(out, `rent${q(t * 2, 15)}`, 600, 400, (p) => fxRent(p, t), -0.9, 0.85, 0.55, 1.45, 0.95);
+    sprite("landlordCU", LANDLORD, -0.25, hy, -1.2, "stern", { tilt: -4, lift: 105 });
+    fx(out, `rent${q(t * 2, 15)}`, 600, 400, (p) => fxRent(p, t), 0.25, 0.75, 0.6, 0.85, 0.57);
   }
-  // SHOT 1, 9, 10, 16: rival anglers & crowd
+  // SHOT 1, 9, 10: rival anglers with rods and bait
   if (id === 1 || id === 9 || id === 10) {
-    sprite("rivalA", RIVAL_A, -2.05, hy, -3.0, t < W.competition ? "grin" : "stern", { lift: 80, tilt: 4 });
-    fx(out, `rodA${q(t, 12)}`, 600, 800, (p) => fxRod(p, t), -2.35, 1.65, -3.4, 1.15, 1.55);
-    sprite("rivalB", RIVAL_B, 2.05, hy, -3.2, "stern", { lift: 75, tilt: -3 });
-    fx(out, `rodB${q(t, 12)}`, 600, 800, (p) => fxRod(p, t + 1.7), 2.3, 1.65, -3.6, 1.15, 1.55);
-    fx(out, `baitA${q(t, 12)}`, 360, 360, (p) => fxBait(p, t), -1.55, 0.45, -2.6, 0.5, 0.5);
-    if (id !== 1) {
-      sprite("rivalC", RIVAL_A, -4.5, 0, 4.6, "grin", { lift: 70 }, 1);
-      sprite("fanA", townsfolk(2), 5.0, 0, 4.4, "laugh", { wave: 0.5 });
-      sprite("fanB", townsfolk(4), -6.2, 0, 5.2, "grin", {});
+    const ax = id === 10 ? -0.55 : -1.7, bx = id === 10 ? 1.35 : 1.7;
+    sprite("rivalA", RIVAL_A, ax, hy, -3.0, t < W.competition ? "grin" : "stern", { lift: 80, tilt: 4 });
+    fx(out, `rodA${q(t, 12)}`, 600, 800, (p) => fxRod(p, t), ax - 0.2, 1.65, -3.2, 0.9, 1.2);
+    sprite("rivalB", RIVAL_B, bx, hy, -3.2, "stern", { lift: 75, tilt: -3 });
+    fx(out, `rodB${q(t, 12)}`, 600, 800, (p) => fxRod(p, t + 1.7), bx + 0.2, 1.65, -3.4, 0.9, 1.2);
+    fx(out, `baitA${q(t, 12)}`, 360, 360, (p) => fxBait(p, t), ax + 0.35, 0.45, -2.6, 0.42, 0.42);
+    if (id === 9) {
+      sprite("fanA", townsfolk(2), -1.3, 0, 5.2, "laugh", { wave: 0.5 });
+      sprite("fanB", townsfolk(4), 0.5, 0, 5.0, "grin", {});
     }
   }
-  // SHOT 11: deadpan empty hands; a confused rival in the back
-  if (id === 11) sprite("confused", RIVAL_B, -2.2, hy, -2.2, "dazed", { headTilt: 12 });
   // SHOT 12: splash where the living line hits the lake
   if (id === 12 && cast > 0.55) {
     const u = q((t - W.dropped) / 1.1, 20);
     fx(out, `splashC${u}`, 400, 400, (p) => fxSplash(p, Math.min(1, Math.max(0, u))), -1.1, 0.1, -6.2, 1.6, 1.2, { soft: true });
   }
-  // SHOT 13: catfish breach + big splash + burst
+  // SHOT 13 & 14: catfish breach + big splash + burst
   if (id === 13 || id === 14) {
     const breach = id === 13 ? fight : 0.6;
     fx(out, `fish${q(t * 4, 20)}`, 900, 600, (p) => fxFish(p, t), -1.25, 0.55 + 0.45 * breach, -5.9, 3.1, 2.07);
@@ -222,35 +222,31 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   }
   // SHOT 14: judges call foul
   if (id === 14) {
-    sprite("judgeA", JUDGE, 1.35, hy, -1.4, "shock", { lift: 115, tilt: 6 });
-    sprite("judgeB", JUDGE, -1.85, hy, -2.1, "stern", { lift: 100, tilt: -6 });
-    fx(out, "starsFoul", 400, 400, (p) => fxStars(p, (t * 0.6) % 1), 1.4, 2.0, -1.6, 0.9, 0.9, { soft: true });
+    sprite("judgeA", JUDGE, 0.4, hy, -1.0, "shock", { lift: 115, tilt: 6 });
+    sprite("judgeB", JUDGE, -0.5, hy, -2.2, "stern", { lift: 100, tilt: -6 });
+    fx(out, "starsFoul", 400, 400, (p) => fxStars(p, (t * 0.6) % 1), 0.4, 2.0, -1.2, 0.75, 0.75, { soft: true });
   }
-  // SHOT 15: the rulebook loophole
+  // SHOT 15: the rulebook loophole (full card framed)
   if (id === 15) {
     const u = (t - W.rulebook) / 1.6;
-    fx(out, `rule${q(u, 24)}`, 800, 600, (p) => fxRulebook(p, u), 0.0, 1.2, 0.55, 1.9, 1.42);
+    fx(out, `rule${q(u, 24)}`, 800, 600, (p) => fxRulebook(p, u), 0.0, 1.2, 0.55, 0.82, 0.615);
   }
-  // SHOT 16: trophy + confetti + cheering crowd
-  if (id === 16 || id === 18) {
-    fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), id === 16 ? 0.05 : 1.05, id === 16 ? 1.9 : 1.25, 0.4, id === 16 ? 1.0 : 0.8, id === 16 ? 1.4 : 1.12);
-    if (id === 16) {
-      const u = q((t - W.trophy) / 2.2, 24);
-      fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 1.8, 0.65, 3.4, 3.4, { soft: true });
-      fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 1.8, 0.5, 2.2, 2.2, { soft: true });
-      sprite("fanC", townsfolk(1), -4.6, 0, 4.2, "laugh", { wave: 0.9 });
-      sprite("fanD", townsfolk(3), 4.8, 0, 4.0, "laugh", { wave: 0.8 });
-    }
+  // SHOT 16: trophy + confetti
+  if (id === 16) {
+    fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), 0.05, 1.9, 0.4, 1.0, 1.4);
+    const u = q((t - W.trophy) / 2.2, 24);
+    fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 1.8, 0.65, 3.0, 3.0, { soft: true });
+    fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 1.8, 0.5, 2.1, 2.1, { soft: true });
   }
-  // SHOT 17 & 18: city official stamps the new law
+  // SHOT 17 & 18: city official stamps the new law, trophy glints in the finale
   if (id === 17) {
-    sprite("official", JUDGE, 1.15, 0, 1.6, "stern", { lift: 120, tilt: -8 });
-    fx(out, `law${q(stamp, 24)}`, 600, 700, (p) => fxLaw(p, stamp), -0.85, 1.15, 0.55, 1.15, 1.34);
+    sprite("official", JUDGE, -0.55, hy, 1.6, "stern", { lift: 120, tilt: -8 });
+    fx(out, `law${q(stamp, 24)}`, 600, 700, (p) => fxLaw(p, stamp), -0.45, 1.15, 0.55, 0.85, 0.99);
   }
   if (id === 18) {
-    fx(out, "lawFinal", 600, 700, (p) => fxLaw(p, 1), -0.35, 1.3, 0.5, 1.3, 1.52);
-    sprite("officialFinal", JUDGE, 2.0, 0, 1.8, "stern", { lift: 105 });
+    fx(out, "lawFinal", 600, 700, (p) => fxLaw(p, 1), 0.0, 1.25, 0.5, 0.95, 1.11);
+    fx(out, "trophyCupFinal", 500, 700, (p) => fxTrophy(p, t), 0.35, 0.45, 0.9, 0.42, 0.59);
   }
-  void LIGHTS; void HERO_GEO; void fxStars;
+  void LIGHTS; void HERO_GEO; void fxStars; void smooth;
   return out;
 };

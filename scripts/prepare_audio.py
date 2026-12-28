@@ -181,14 +181,20 @@ def main():
         w.setframerate(SR)
         w.writeframes(raw.tobytes())
 
-    # loudness master to -14 LUFS, exact length
+    # loudness master to -14 LUFS (loudnorm internally upsamples, so trim/pad to exact frame count after)
     out = ROOT / "audio" / "mix.wav"
+    norm = ROOT / "audio" / "mix_norm.wav"
     subprocess.check_call([
         "ffmpeg", "-y", "-v", "error", "-i", str(wav),
-        "-af", "loudnorm=I=-14:TP=-1.5:LRA=9,apad,atrim=duration=%.6f" % total_sec,
-        "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(out),
+        "-af", "loudnorm=I=-14:TP=-1.5:LRA=9",
+        "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(norm),
     ])
-    wav.unlink(missing_ok=True)
+    with wave.open(str(norm), "rb") as w:
+        pcm = w.readframes(w.getnframes())
+    pcm = pcm[: n * 4] + b"\x00" * max(0, n * 4 - len(pcm))
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm)
+    wav.unlink(missing_ok=True); norm.unlink(missing_ok=True)
     with wave.open(str(out), "rb") as w:
         assert w.getnframes() == n, f"mix length {w.getnframes()} != {n}"
 
