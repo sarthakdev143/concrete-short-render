@@ -1,7 +1,7 @@
 name: render-fishing-short
 
 # All voice/sound compute, frame rendering and encoding happens on GitHub Actions runners.
-# prepare -> frames (4 shards) -> join (encode, 2K upscale, mux, contact sheet).
+# prepare -> frames (16 shards) -> join (encode, 2K upscale, mux, contact sheet).
 
 on:
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -74,7 +74,7 @@ jobs:
           REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
         run: |
           TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/concrete/meta.json'))['total_frames'])")
-          STEP=$(( (TOTAL + 3) / 4 ))
+          STEP=$(( (TOTAL + 15) / 16 ))
           START=$(( ${{ matrix.shard }} * STEP ))
           END=$(( START + STEP - 1 ))
           if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
@@ -83,11 +83,12 @@ jobs:
           node scripts/render-range.mjs $START $END ${{ inputs.scale }} out/concrete/frames
           echo "rendered: $(ls out/concrete/frames/f_*.png | wc -l)"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shard-${{ matrix.shard }}
           path: out/concrete/frames/
           retention-days: 2
-          if-no-files-found: error
+          if-no-files-found: warn
 
   join:
     needs: [prepare, frames]
