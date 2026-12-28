@@ -89,7 +89,7 @@ export class Strand {
     const idx: number[] = [];
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) {
       const a = i * 4 + k, b = i * 4 + ((k + 1) % 4), c = (i + 1) * 4 + ((k + 1) % 4), d = (i + 1) * 4 + k;
-      idx.push(a, b, c, a, c, d);
+      idx.push(a, c, b, a, d, c); // outward winding for FrontSide material
     }
     g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, mat);

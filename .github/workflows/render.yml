@@ -74,19 +74,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
-      - name: Restore frames from prior run
-        if: inputs.resume_run != ''
+      - name: Shard range
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RESUME: ${{ inputs.resume_run }}
-        run: |
-          mkdir -p out/concrete/frames .resume
-          gh run download "$RESUME" -D .resume -p "shard-*" || true
-          cp .resume/shard-*/f_*.png out/concrete/frames/ 2>/dev/null || true
-          echo "restored frames: $(ls out/concrete/frames/f_*.png | wc -l)"
-      - name: Render shard
-        env:
-          REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
           SCALE: ${{ inputs.scale }}
         run: |
           TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/concrete/meta.json'))['total_frames'])")
@@ -95,8 +84,40 @@ jobs:
           END=$(( START + STEP - 1 ))
           if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
           echo "shard ${{ matrix.shard }}: frames $START-$END of $TOTAL"
+          echo "START=$START" >> "$GITHUB_ENV"
+          echo "END=$END" >> "$GITHUB_ENV"
           mkdir -p out/concrete/frames
-          node scripts/render-range.mjs $START $END "$SCALE" out/concrete/frames
+          echo "$SCALE $GITHUB_SHA" > out/concrete/frames/stamp.txt
+      - name: Restore frames from prior run
+        if: inputs.resume_run != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESUME: ${{ inputs.resume_run }}
+          SCALE: ${{ inputs.scale }}
+        run: |
+          case "$RESUME" in ''|*[!0-9]*) echo "invalid resume_run: $RESUME"; exit 1;; esac
+          PREV=$(gh run view "$RESUME" --json headSha --jq .headSha)
+          [ "$PREV" = "$GITHUB_SHA" ] || { echo "resume run is $PREV, current commit is $GITHUB_SHA"; exit 1; }
+          mkdir -p .resume
+          gh run download "$RESUME" -D .resume -p "shard-*"
+          for s in .resume/shard-*/stamp.txt; do
+            [ "$(cat "$s")" = "$SCALE $GITHUB_SHA" ] || { echo "stamp mismatch: $(cat "$s")"; exit 1; }
+          done
+          for i in $(seq "$START" "$END"); do
+            n=$(printf "%04d" "$i")
+            cp .resume/shard-*/f_"$n".png out/concrete/frames/ 2>/dev/null || true
+          done
+          for f in out/concrete/frames/f_*.png; do
+            [ -f "$f" ] || continue
+            tail -c 12 "$f" | grep -q IEND || rm -f "$f" # drop truncated PNGs from a crashed shard
+          done
+          echo "restored frames: $(ls out/concrete/frames/f_*.png | wc -l)"
+      - name: Render shard
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
+          SCALE: ${{ inputs.scale }}
+        run: |
+          node scripts/render-range.mjs "$START" "$END" "$SCALE" out/concrete/frames
           echo "rendered: $(ls out/concrete/frames/f_*.png | wc -l)"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -120,15 +141,6 @@ jobs:
         with:
           name: prepared
           path: .
-      - name: Restore frames from prior run
-        if: inputs.resume_run != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RESUME: ${{ inputs.resume_run }}
-        run: |
-          mkdir -p out/concrete/frames .resume
-          gh run download "$RESUME" -D .resume -p "shard-*" || true
-          cp .resume/shard-*/f_*.png out/concrete/frames/ 2>/dev/null || true
       - name: Merge frames
         run: |
           mkdir -p out/concrete/frames
