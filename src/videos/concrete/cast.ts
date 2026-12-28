@@ -214,10 +214,13 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   }
   // SHOT 13: catfish breaches high beside the hero, with a big splash + burst
   if (id === 13) {
-    const u = Math.min(1, Math.max(0, (t - W.hooked) / 1.4));
-    fx(out, `fish${q(t * 4, 20)}`, 900, 600, (p) => fxFish(p, t), -1.15, 1.35 + 0.85 * fight, -3.0, 2.5, 1.67);
-    fx(out, `splashF${q(u, 18)}`, 400, 400, (p) => fxSplash(p, u), -1.15, 0.05, -3.0, 2.8, 1.9, { soft: true });
-    if (u < 0.8) fx(out, `burst${q(u, 18)}`, 400, 400, (p) => fxBurst(p, u, "#fff3b0", 12, 40, 220), -1.15, 1.8, -2.8, 2.2, 2.2, { soft: true });
+    const u0 = (t - (W.hooked - LEAD)) / 1.4;
+    if (u0 >= 0) {
+      const u = Math.min(1, u0);
+      fx(out, `fish${q(t * 4, 20)}`, 900, 600, (p) => fxFish(p, t), -1.15, 1.35 + 0.85 * fight, -3.0, 2.5, 1.67);
+      fx(out, `splashF${q(u, 18)}`, 400, 400, (p) => fxSplash(p, u), -1.15, 0.05, -3.0, 2.8, 1.9, { soft: true });
+      if (u < 0.8) fx(out, `burst${q(u, 18)}`, 400, 400, (p) => fxBurst(p, u, "#fff3b0", 12, 40, 220), -1.15, 1.8, -2.8, 2.2, 2.2, { soft: true });
+    }
   }
   // SHOT 14: two judges flank the hero and call foul
   if (id === 14) {
@@ -233,9 +236,12 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   // SHOT 16: trophy + confetti
   if (id === 16) {
     fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), 0.05, 1.9, 0.4, 1.0, 1.4);
-    const u = q((t - W.trophy) / 2.2, 24);
-    fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 1.8, 0.65, 3.0, 3.0, { soft: true });
-    fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 1.8, 0.5, 2.1, 2.1, { soft: true });
+    const u0 = (t - (W.trophy - LEAD)) / 2.2;
+    if (u0 >= 0) {
+      const u = q(u0, 24);
+      fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 1.8, 0.65, 3.0, 3.0, { soft: true });
+      fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 1.8, 0.5, 2.1, 2.1, { soft: true });
+    }
   }
   // SHOT 17 & 18: city official stamps the new law, trophy glints in the finale
   if (id === 17) {

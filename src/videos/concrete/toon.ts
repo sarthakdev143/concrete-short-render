@@ -97,10 +97,10 @@ export class Pen {
     this.poly(ellPts(cx, cy, rx, ry, a0, a1, rot), fill, ol);
   }
   /** thick round-capped limb with an ink rim (effects, rope) */
-  line(pts: P2[], fill: string, w: number, ink = true) {
+  line(pts: P2[], fill: string, w: number, ink = true, ik = 1) {
     const g = this.g;
     g.lineCap = "round"; g.lineJoin = "round";
-    if (ink) { this.path(pts, false); g.strokeStyle = INK; g.lineWidth = w + 2 * this.ol * 0.9; g.stroke(); }
+    if (ink) { this.path(pts, false); g.strokeStyle = INK; g.lineWidth = w + 2 * this.ol * 0.9 * ik; g.stroke(); }
     this.path(pts, false); g.strokeStyle = fill; g.lineWidth = w; g.stroke();
   }
   stroke(pts: P2[], w: number, fill = INK) {
@@ -1266,7 +1266,7 @@ export const fxRulebook = (p: Pen, t: number) => {
   }
   p.poly([[105, 300], [370, 315], [370, 368], [105, 353]], "rgba(243,210,75,0.85)", 0);
   const k = Math.min(1, Math.max(0, (t - 0.2) * 2.4));
-  p.line([[475, 330], [535 + 30 * k, 390 + 18 * k], [660 + 40 * k, 250 - 20 * k]], "#3e9d5c", 26 * k, true);
+  if (k > 0) p.line([[475, 330], [535 + 30 * k, 390 + 18 * k], [660 + 40 * k, 250 - 20 * k]], "#3e9d5c", 26 * k, true, k);
 };
 
 /** New law document being stamped with a big red X (canvas 600x700). */

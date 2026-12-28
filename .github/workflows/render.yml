@@ -72,6 +72,7 @@ jobs:
       - name: Render shard
         env:
           REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
+          SCALE: ${{ inputs.scale }}
         run: |
           TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/concrete/meta.json'))['total_frames'])")
           STEP=$(( (TOTAL + 31) / 32 ))
@@ -80,7 +81,7 @@ jobs:
           if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
           echo "shard ${{ matrix.shard }}: frames $START-$END of $TOTAL"
           mkdir -p out/concrete/frames
-          node scripts/render-range.mjs $START $END ${{ inputs.scale }} out/concrete/frames
+          node scripts/render-range.mjs $START $END "$SCALE" out/concrete/frames
           echo "rendered: $(ls out/concrete/frames/f_*.png | wc -l)"
       - uses: actions/upload-artifact@v4
         if: always()

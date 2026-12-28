@@ -44,9 +44,9 @@ export const boxGeo = (min: THREE.Vector3, max: THREE.Vector3, tile = 0, bottom 
   const w = x1 - x0, h = y1 - y0, d = z1 - z0;
   const faces = [
     quad(V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1), t(w), t(h)),
-    quad(V(x1, y0, z0), V(x1, y0, z0), V(x1, y1, z0), V(x0, y1, z0), t(d), t(h)),
-    quad(V(x0, y0, z0), V(x1, y0, z0), V(x1, y1, z0), V(x0, y1, z0), t(d), t(h)),
-    quad(V(x1, y0, z1), V(x1, y0, z0), V(x1, y1, z1), V(x0, y1, z1), t(d), t(h)),
+    quad(V(x1, y0, z1), V(x1, y0, z0), V(x1, y1, z0), V(x1, y1, z1), t(d), t(h)),
+    quad(V(x1, y0, z0), V(x0, y0, z0), V(x0, y1, z0), V(x1, y1, z0), t(d), t(h)),
+    quad(V(x0, y0, z0), V(x0, y0, z1), V(x0, y1, z1), V(x0, y1, z0), t(d), t(h)),
     quad(V(x0, y1, z1), V(x1, y1, z1), V(x1, y1, z0), V(x0, y1, z0), t(w), t(d)),
   ];
   if (bottom) faces.push(quad(V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1), V(x0, y0, z1), t(w), t(d)));
@@ -88,7 +88,7 @@ export class Strand {
     g.setAttribute("uv", new THREE.BufferAttribute(this.uv, 2));
     const idx: number[] = [];
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) {
-      const a = i * 4 + k, b = i * 4 + ((k + 1) % 4), c = (i + 1) * 4 + ((k + 1) % 4), d = i * 4 + k;
+      const a = i * 4 + k, b = i * 4 + ((k + 1) % 4), c = (i + 1) * 4 + ((k + 1) % 4), d = (i + 1) * 4 + k;
       idx.push(a, b, c, a, c, d);
     }
     g.setIndex(idx);
