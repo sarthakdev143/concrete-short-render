@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   prepare:
@@ -77,9 +78,10 @@ jobs:
         if: inputs.resume_run != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESUME: ${{ inputs.resume_run }}
         run: |
           mkdir -p out/concrete/frames .resume
-          gh run download ${{ inputs.resume_run }} -D .resume -p "shard-*" || true
+          gh run download "$RESUME" -D .resume -p "shard-*" || true
           cp .resume/shard-*/f_*.png out/concrete/frames/ 2>/dev/null || true
           echo "restored frames: $(ls out/concrete/frames/f_*.png | wc -l)"
       - name: Render shard
@@ -122,9 +124,10 @@ jobs:
         if: inputs.resume_run != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESUME: ${{ inputs.resume_run }}
         run: |
           mkdir -p out/concrete/frames .resume
-          gh run download ${{ inputs.resume_run }} -D .resume -p "shard-*" || true
+          gh run download "$RESUME" -D .resume -p "shard-*" || true
           cp .resume/shard-*/f_*.png out/concrete/frames/ 2>/dev/null || true
       - name: Merge frames
         run: |

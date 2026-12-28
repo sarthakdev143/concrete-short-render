@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { Pen, fxShadow, fxContact, bodyFront, fxBurst, fxSplash, fxStars, ANGLER, RIVAL_A, RIVAL_B, LANDLORD, JUDGE, townsfolk, Expr,
   fxTape, fxCalendar, fxRod, fxBait, fxFish, fxTrophy, fxRulebook, fxLaw, fxHazard, fxRent, fxConfetti } from "./toon";
-import { FPS, W, growthAt, castAt, fightAt, cheerAt, stampAt, leanAt, smooth } from "./story";
+import { FPS, W, growthAt, castAt, fightAt, cheerAt, stampAt, leanAt, smooth, easeOut } from "./story";
 import { NOINK } from "./ink";
 import { cardShade, blobMaterial, CARD_K } from "./cardshade";
 import { LIGHTS } from "./lights";
@@ -233,12 +233,13 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const u = (t - W.rulebook) / 1.6;
     fx(out, `rule${q(u, 24)}`, 800, 600, (p) => fxRulebook(p, u), 0.0, 1.2, 0.55, 0.82, 0.615);
   }
-  // SHOT 16: trophy + confetti
+  // SHOT 16: trophy pops above the hero's head on "gold", confetti + burst on "trophy"
   if (id === 16) {
-    fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), 0.05, 2.42, 0.35, 0.65, 0.91);
-    const u0 = (t - (W.trophy - LEAD)) / 2.2;
+    const u0 = (t - (W.gold - LEAD)) / 2.2;
     if (u0 >= 0) {
+      const pop = 0.6 + 0.4 * easeOut(Math.min(1, u0 * 6));
       const u = q(u0, 24);
+      fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), 0.05, 2.42, 0.35, 0.65 * pop, 0.91 * pop);
       fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 2.35, 0.45, 3.0, 3.0, { soft: true });
       fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 2.42, 0.4, 2.1, 2.1, { soft: true });
     }

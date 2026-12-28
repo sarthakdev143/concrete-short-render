@@ -36,7 +36,7 @@ export const W = {
   dock: at("dock"), dropped: at("dropped"), line: at("line"), lake: at("lake"),
   hooked: at("hooked"), catfish: at("catfish"), flat: at("flat"),
   judges: at("judges"), foul: at("foul"), rulebook: at("rulebook"),
-  equipment: at("equipment"), anatomy: at("anatomy"), First: at("First"),
+  equipment: at("equipment"), anatomy: at("anatomy"), First: at("First"), gold: at("gold"),
   trophy: at("trophy"), legend: at("legend"), morning: at("morning"),
   law: at("law"), license: at("license"),
 };
