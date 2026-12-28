@@ -46,7 +46,7 @@ const f = (t: number) => Math.round(t * FPS);
 // growth 0..1: cartoonish "ten days" progress (used by calendar / jeans montage / final swagger)
 export const growthAt = (t: number) => lin([[0, 0], [W.dumbass, 0.05], [W.ten, 0.25], [W.times, 0.55], [W.jeans, 0.9], [W.competition, 1]], t);
 // cast 0..1: the long line extending over the dock and dipping into the lake
-export const castAt = (t: number) => lin([[0, 0], [W.leaned, 0], [W.dropped, 0.45], [W.lake, 1.0], [W.rulebook, 0.9], [W.First, 0.25], [W.trophy, 0]], t);
+export const castAt = (t: number) => lin([[0, 0], [W.leaned, 0], [W.dropped, 0.45], [W.lake, 1.0], [W.rulebook, 0]], t);
 // fight 0..1: line goes taut and the catfish breached
 export const fightAt = (t: number) => lin([[0, 0], [W.hooked, 0.15], [W.catfish, 1.0], [W.foul, 0.85], [W.rulebook, 0.4], [W.First, 0]], t);
 // cheer 0..1: trophy raise + confetti

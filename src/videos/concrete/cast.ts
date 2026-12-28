@@ -235,12 +235,12 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   }
   // SHOT 16: trophy + confetti
   if (id === 16) {
-    fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), 0.05, 1.9, 0.4, 1.0, 1.4);
+    fx(out, "trophyCup", 500, 700, (p) => fxTrophy(p, t), 0.05, 2.42, 0.35, 0.65, 0.91);
     const u0 = (t - (W.trophy - LEAD)) / 2.2;
     if (u0 >= 0) {
       const u = q(u0, 24);
-      fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 1.8, 0.65, 3.0, 3.0, { soft: true });
-      fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 1.8, 0.5, 2.1, 2.1, { soft: true });
+      fx(out, `conf${u}`, 600, 600, (p) => fxConfetti(p, Math.min(1.4, u)), 0, 2.35, 0.45, 3.0, 3.0, { soft: true });
+      fx(out, `burstT${u}`, 400, 400, (p) => fxBurst(p, Math.min(1, u), "#fff3b0", 14, 30, 240), 0, 2.42, 0.4, 2.1, 2.1, { soft: true });
     }
   }
   // SHOT 17 & 18: city official stamps the new law, trophy glints in the finale
