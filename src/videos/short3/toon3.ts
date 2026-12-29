@@ -111,7 +111,7 @@ export const pigeon = (p: Pen, o: PigeonOpts = {}) => {
   const chain: P2[] = [];
   for (let i = 0; i <= 14; i++) { const u = i / 14; chain.push([230 + 190 * u, 590 + 76 * Math.sin(Math.PI * u)]); }
   p.line(chain, GOLD, 15);
-  p.stroke(chain.map(([x, y]) => [x, y - 3]), 4, GOLD_L);
+  p.stroke(chain.map(([x, y]): P2 => [x, y - 3]), 4, GOLD_L);
   p.ell(330, 672, 48, 48, GOLD_D, 11);
   p.ell(330, 672, 40, 40, GOLD, 5);
   p.poly(starPts(330, 672, 26), GOLD_L, 4);
@@ -530,4 +530,34 @@ export const fxCertificate = (p: Pen, stamp: number) => {
     g.fillText("NO RECORD", 0, 4);
     g.restore();
   }
+};
+
+// ============================================================ NO SPEECHES: crossed-out microphone ============================================================
+/** 520 x 460: stage mic (capsule + grille + stem) under a red prohibition sign */
+export const fxMicX = (p: Pen) => {
+  // stem + base
+  p.band([[260, 300], [260, 384]], "#5b6472", 20, 8);
+  p.band([[196, 392], [324, 392]], "#5b6472", 22, 8);
+  // capsule
+  p.poly([[196, 96], [324, 96], [324, 280], [196, 280]], "#d9dde0", 11);
+  for (let i = 0; i < 5; i++) p.stroke([[210, 128 + i * 28], [310, 128 + i * 28]], 7, "#8b94a0");
+  p.poly([[196, 96], [324, 96], [324, 134], [196, 134]], "#8b94a0", 11);
+  p.stroke([[196, 250], [324, 250]], 6, "#8b94a0");
+  // prohibition ring + slash
+  p.g.strokeStyle = "#e0453c"; p.g.lineWidth = 28; p.path(ellPts(260, 210, 200, 190), true); p.g.stroke();
+  p.g.lineCap = "round"; p.g.lineWidth = 32; p.g.beginPath(); p.g.moveTo(122, 76); p.g.lineTo(398, 344); p.g.stroke();
+};
+
+// ============================================================ "OFFICE" DOOR (pigeon is not running for it) ============================================================
+/** 440 x 580: paneled wooden door with a brass plate reading OFFICE */
+export const fxOffice = (p: Pen) => {
+  p.poly([[36, 26], [404, 26], [404, 570], [36, 570]], "#7a5232", 13);
+  p.poly([[58, 48], [382, 48], [382, 560], [58, 560]], "#a0683c", 8);
+  for (const [y0, y1] of [[74, 230], [262, 520]] as const) {
+    p.poly([[86, y0], [354, y0], [354, y1], [86, y1]], null, 6);
+    p.poly([[100, y0 + 14], [340, y0 + 14], [340, y1 - 14], [100, y1 - 14]], "#8a5a33", 0);
+  }
+  p.ell(352, 318, 16, 16, "#f2c34b", 6);
+  p.poly([[110, 62], [330, 62], [330, 150], [110, 150]], "#f2c34b", 8);
+  T(p, "OFFICE", 220, 107, 52, "#24344d");
 };
