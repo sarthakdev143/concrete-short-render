@@ -141,7 +141,7 @@ const run = (keys: Key[], f2: number) => {
 // Coordinates: podium at origin (top y 0.68), town hall front z = -13.2, plaza extends to z = +12.
 const CAMS: Record<number, Key[]> = {
   1: [
-    K(SHOTS[0].a, [2.6, 2.6, 12.8], [0, 2.7, -4.2], 0.001, { fov: 48 }),
+    K(SHOTS[0].a, [2.2, 2.45, 10.9], [0, 2.6, -3.4], 0.001, { fov: 47 }),
     K(f(1.075), [1.05, 1.9, 5.7], [0, 1.6, -0.2], 0.0022, { fov: 40, roll: 0.015 }),
   ],
   2: [K(SHOTS[1].a, [-0.75, 1.8, 4.7], [0.18, 1.55, 0], 0.0022, { fov: 39, roll: 0.02 })],

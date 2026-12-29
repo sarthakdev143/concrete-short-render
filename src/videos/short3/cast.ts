@@ -74,9 +74,9 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const rev = t >= 1.075 - 0.02;
     mayorAt({ happy: rev, tilt: rev ? 16 : 0, coo: rev ? 0.6 : 0 });
     person("fanA", townsfolk(2), -1.55, 0, 0.9, "laugh", { lift: 110, wave: 0.5, phase: t * 0.8 }, 1, 11);
-    person("fanB", townsfolk(4), 1.7, 0, 1.1, "grin", { lift: 100, phase: t * 0.7 + 0.3 }, 1, 12);
+    person("fanB", townsfolk(4), 1.95, 0, 1.15, "grin", { lift: 100, phase: t * 0.7 + 0.3 }, 1, 12);
     person("bgA", townsfolk(0), -1.32, 0, -1.3, "grin", { lift: 95, phase: t * 0.6 + 0.5 }, 1, 5);
-    person("bgB", townsfolk(1), 1.36, 0, -1.2, "laugh", { lift: 105, wave: 0.5, phase: t * 0.7 }, 1, 6);
+    person("bgB", townsfolk(1), 1.05, 0, -1.7, "laugh", { lift: 105, wave: 0.5, phase: t * 0.7 }, 1, 6);
   }
 
   // ============================================================ SHOT 2: "No speeches. No ribbon cuttings."
@@ -88,7 +88,7 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
       fx(`micX|${q(micIn, 20)}|${q(micOut, 20)}`, 520, 460, fxMicX, 0.72, 1.5, 0.5, 0.86 * k, 0.761 * k);
     }
     const rib = pop(t, W.ribbon - 0.05, 0.22);
-    if (rib > 0) fx(`ribX|${q(rib, 20)}`, 520, 420, fxRibbonX, 0.56, 1.45, 0.5, 0.96 * rib, 0.775 * rib);
+    if (rib > 0) fx(`ribX|${q(rib, 20)}`, 520, 420, fxRibbonX, 0.64, 1.42, 0.5, 0.96 * rib, 0.775 * rib);
   }
 
   // ============================================================ SHOT 3: "He just tilts his head, and the crowd loses its mind."
@@ -193,7 +193,7 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const bob = 0.05 * Math.abs(Math.sin(t * 12));
     mayorAt({ pose: "run", bob, tilt: 0 });
     const op = pop(t, s0 + 0.06, 0.3);
-    if (op > 0) fx(`office|${q(op, 20)}`, 440, 580, fxOffice, 0.8, 1.45, 0.2, 0.82 * op, 1.08 * op);
+    if (op > 0) fx(`office|${q(op, 20)}`, 440, 580, fxOffice, 0.84, 0.64, 0.2, 0.82 * op, 1.08 * op);
     person("c1", townsfolk(3), -1.5, 0, -1.6, "neutral", {}, 1, 61);
   }
 

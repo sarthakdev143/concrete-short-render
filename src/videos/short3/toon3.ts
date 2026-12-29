@@ -297,11 +297,11 @@ export const fxBubble = (p: Pen) => {
 export const fxCoo = (p: Pen, t: number) => {
   const cx = 30, cy = 210;
   for (let k = 0; k < 3; k++) {
-    const age = (t * 1.5 + k / 3) % 1, r = 70 + 290 * age, a = 1 - age * 0.75;
+    const age = (t * 1.5 + k / 3) % 1, r = 70 + 290 * age, a = 1 - age * 0.55;
     const pts: P2[] = [];
     for (let i = 0; i <= 16; i++) { const d = rad(-42 + (84 * i) / 16); pts.push([cx + r * Math.cos(d), cy + r * Math.sin(d)]); }
     p.g.lineCap = "round"; p.g.globalAlpha = a;
-    p.stroke(pts, 30, INK); p.stroke(pts, 16, k % 2 ? "#bff0e2" : "#ffffff");
+    p.stroke(pts, 42, INK); p.stroke(pts, 24, k % 2 ? "#7fe0c8" : "#e9fff8");
     p.g.globalAlpha = 1;
   }
   // two tiny hearts riding the sound
