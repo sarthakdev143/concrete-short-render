@@ -1,0 +1,51 @@
+name: sample3-frames
+
+# Fast visual QA for short #3 ("The Pigeon Mayor") on a GitHub Actions runner (no local compute).
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Comma-separated frame numbers (<= 6)"
+        default: "40"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg fonts-liberation > /dev/null
+          npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Install Chrome for Remotion
+        run: npx remotion browser ensure
+      - name: Render sample frames
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
+          FRAMES: ${{ inputs.frames }}
+          COMPOSITION: Short3
+        run: |
+          mkdir -p out/s3sample
+          for FR in $(echo "$FRAMES" | tr ',' ' '); do
+            node scripts/render-range.mjs "$FR" "$FR" 0.6667 out/s3sample
+          done
+          ffmpeg -y -v error -pattern_type glob -i 'out/s3sample/f_*.png' -vf "scale=270:480,tile=3x2:margin=6:padding=6:color=white" -frames:v 1 out/s3sample/sheet.jpg
+          ls -lh out/s3sample/sheet.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample3-sheet
+          path: out/s3sample/
+          retention-days: 3
+          if-no-files-found: warn
