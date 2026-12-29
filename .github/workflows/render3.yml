@@ -1,0 +1,183 @@
+name: render-pigeon-short
+
+# Short #3 "The Pigeon Mayor": all voice/sound compute, frame rendering and encoding on GitHub Actions runners.
+# prepare -> frames (24 shards, resumable) -> join (encode, 2K upscale, mux, contact sheet).
+
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: "Render scale (0.6667 = 720x1280, upscaled to 1440x2560 in join)"
+        default: "0.6667"
+        required: true
+      resume_run:
+        description: "Optional prior run ID to reuse already-rendered frames from"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install TTS + audio tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          python -m pip install --quiet edge-tts numpy
+      - name: Synthesize voice, word timings and -14 LUFS mix
+        env:
+          SHORT3: "1"
+        run: python scripts/prepare_audio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared3
+          path: |
+            audio/mix.wav
+            audio/voice.mp3
+            src/videos/short3/words.json
+            src/videos/short3/meta.json
+          retention-days: 5
+          if-no-files-found: error
+
+  frames:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg fonts-liberation > /dev/null
+          npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Install Chrome for Remotion
+        run: npx remotion browser ensure
+      - name: Shard range
+        env:
+          SCALE: ${{ inputs.scale }}
+        run: |
+          TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/short3/meta.json'))['total_frames'])")
+          STEP=$(( (TOTAL + 23) / 24 ))
+          START=$(( ${{ matrix.shard }} * STEP ))
+          END=$(( START + STEP - 1 ))
+          if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
+          echo "shard ${{ matrix.shard }}: frames $START-$END of $TOTAL"
+          echo "START=$START" >> "$GITHUB_ENV"
+          echo "END=$END" >> "$GITHUB_ENV"
+          mkdir -p out/s3/frames
+          echo "$SCALE $GITHUB_SHA" > out/s3/frames/stamp.txt
+      - name: Restore frames from prior run
+        if: inputs.resume_run != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESUME: ${{ inputs.resume_run }}
+          SCALE: ${{ inputs.scale }}
+        run: |
+          case "$RESUME" in ''|*[!0-9]*) echo "invalid resume_run: $RESUME"; exit 1;; esac
+          PREV=$(gh run view "$RESUME" --json headSha --jq .headSha)
+          [ "$PREV" = "$GITHUB_SHA" ] || { echo "resume run is $PREV, current commit is $GITHUB_SHA"; exit 1; }
+          mkdir -p .resume
+          gh run download "$RESUME" -D .resume -p "shard-3-*"
+          for s in .resume/shard-3-*/stamp.txt; do
+            [ "$(cat "$s")" = "$SCALE $GITHUB_SHA" ] || { echo "stamp mismatch: $(cat "$s")"; exit 1; }
+          done
+          for i in $(seq "$START" "$END"); do
+            n=$(printf "%04d" "$i")
+            cp .resume/shard-3-*/f_"$n".png out/s3/frames/ 2>/dev/null || true
+          done
+          for f in out/s3/frames/f_*.png; do
+            [ -f "$f" ] || continue
+            tail -c 12 "$f" | grep -q IEND || rm -f "$f"
+          done
+          echo "restored frames: $(ls out/s3/frames/f_*.png | wc -l)"
+      - name: Render shard
+        env:
+          REMOTION_TMP: ${{ github.workspace }}/.remotion-tmp
+          SCALE: ${{ inputs.scale }}
+          COMPOSITION: Short3
+        run: |
+          node scripts/render-range.mjs "$START" "$END" "$SCALE" out/s3/frames
+          echo "rendered: $(ls out/s3/frames/f_*.png | wc -l)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-3-${{ matrix.shard }}
+          path: out/s3/frames/
+          retention-days: 2
+          if-no-files-found: warn
+
+  join:
+    needs: [prepare, frames]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+          pattern: shard-3-*
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared3
+          path: .
+      - name: Merge frames
+        run: |
+          mkdir -p out/s3/frames
+          cp shards/shard-3-*/f_*.png out/s3/frames/
+          TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/short3/meta.json'))['total_frames'])")
+          echo "frames present: $(ls out/s3/frames/f_*.png | wc -l) / $TOTAL"
+          test "$(ls out/s3/frames/f_*.png | wc -l)" -eq "$TOTAL"
+      - name: Encode 720p, upscale 2K, mux mix
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -y -v error -framerate 30 -i "out/s3/frames/f_%04d.png" -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 out/s3/silent_720p.mp4
+          ffmpeg -y -v error -i out/s3/silent_720p.mp4 -vf scale=1440:2560:flags=lanczos -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 out/s3/silent_2k.mp4
+          ffmpeg -y -v error -i out/s3/silent_2k.mp4 -i audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -movflags +faststart out/s3/final_2k.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames -show_entries format=duration,size -of default=noprint_wrappers=1 out/s3/final_2k.mp4
+          ffmpeg -v error -i out/s3/final_2k.mp4 -f null - && echo DECODE_OK
+          ffmpeg -hide_banner -i out/s3/final_2k.mp4 -vn -af loudnorm=print_format=json -f null - 2>&1 | grep -E "input_i|input_tp" || true
+      - name: Contact sheet for visual QA
+        run: |
+          TOTAL=$(python3 -c "import json;print(json.load(open('src/videos/short3/meta.json'))['total_frames'])")
+          STEP=$(( TOTAL / 12 ))
+          mkdir -p out/s3/qa
+          for i in $(seq 0 11); do
+            FR=$(( i * STEP + 15 ))
+            if [ "$FR" -ge "$TOTAL" ]; then FR=$(( TOTAL - 1 )); fi
+            NUM=$(printf "%04d" "$FR")
+            cp "out/s3/frames/f_${NUM}.png" "out/s3/qa/q_$(printf '%02d' $i).png"
+          done
+          ffmpeg -y -v error -pattern_type glob -i 'out/s3/qa/q_*.png' -vf "scale=270:480,tile=4x3:margin=6:padding=6:color=white" -frames:v 1 out/s3/contact.jpg
+          ls -lh out/s3/contact.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contact-sheet-3
+          path: out/s3/contact.jpg
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-video-3
+          path: out/s3/final_2k.mp4
+          retention-days: 7
+          if-no-files-found: error
