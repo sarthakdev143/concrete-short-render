@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SR = 48000
 FPS = 30
 VOICE = "en-US-GuyNeural"
-RATE = "+4%"
+RATE = "+11%" if os.environ.get("SHORT3") == "1" else "+4%"
 TAIL = 1.15  # seconds of held final frame after the last word
 SHORT3 = os.environ.get("SHORT3") == "1"  # "The Pigeon Mayor" (script3.txt, src/videos/short3) instead of the fishing short
 
