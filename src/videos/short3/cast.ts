@@ -287,12 +287,14 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     mayorAt({ happy: true, tilt: 14 });
     const u = clamp01((t - (W.fourteen - 0.05)) / 0.3);
     if (u > 0) {
-      const y = 4.3 + 3.4 * (1 - easeOutBack(u));
-      fx(`banner|${q(y, 40)}`, 760, 340, fxBanner, 0, y, -13.2, 8.4, 3.76);
+      // z=-12.4 + rest y 4.05: camera-parallel card stays in front of the z=-13.95 portico columns and its panel top clears the bunting tips
+      const y = 4.05 + 3.4 * (1 - easeOutBack(u));
+      fx(`banner|${q(y, 40)}`, 760, 340, fxBanner, 0.8, y, -12.4, 8.4, 3.76);
     }
-    person("f1", townsfolk(2), -2.5, 0, 1.4, "grin", { lift: 112, wave: 0.5, phase: t * 1.1 }, 1, 21);
-    person("f2", townsfolk(0), -1.55, 0, 1.9, "laugh", { lift: 118, phase: t * 1.0 + 0.4 }, 1, 22);
-    person("f3", townsfolk(1), -0.6, 0, 1.5, "grin", { lift: 108, wave: 0.4, phase: t * 1.2 + 0.2 }, 1, 23);
+    person("f1", townsfolk(2), -1.95, 0, 1.45, "grin", { lift: 112, wave: 0.5, phase: t * 1.1 }, 1, 21);
+    person("f2", townsfolk(0), -1.38, 0, 0.95, "laugh", { lift: 118, phase: t * 1.0 + 0.4 }, 1, 22);
+    person("f4", townsfolk(4), -1.72, 0, -2.15, "grin", { lift: 106, wave: 0.4, phase: t * 0.9 + 0.2 }, 1, 24);
+    person("f3", townsfolk(1), -0.65, 0, -2.5, "laugh", { lift: 112, phase: t * 1.05 + 0.5 }, 1, 23);
   }
 
   // ============================================================ SHOT 18: "The town's never been cleaner, the rats never quieter,"
