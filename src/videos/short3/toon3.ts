@@ -417,7 +417,7 @@ export const fxLawDoc = (p: Pen, sig: number, l1: number, l2: number, l3: number
     if (on < 0.5) return;
     p.ell(112, y, 28, 28, "#24344d", 7);
     T(p, num, 112, y + 2, 34, "#ffe58a");
-    T(p, txt, 156, y, 52, "#24344d", "left");
+    T(p, txt, 150, y, 42, "#24344d", "left");
     p.ell(560, y, 26, 26, "#2f9a55", 7);
     p.stroke([[546, y + 1], [556, y + 12], [576, y - 11]], 8, "#ffffff");
   };

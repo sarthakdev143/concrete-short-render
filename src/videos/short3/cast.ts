@@ -260,10 +260,10 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const pv = tallyPigeonAt(t);
     const done = t >= W.twelve - 0.02;
     mayorAt({ x: -0.24, happy: done, tilt: done ? 18 : 6, coo: done ? 0.5 : 0 });
-    fx(`tally|1|${q(pv, 2)}`, 760, 900, (p) => fxTally(p, 1, pv), 0.94, 1.5, 0.5, 0.92, 1.09);
+    fx(`tally|1|${q(pv, 2)}`, 760, 900, (p) => fxTally(p, 1, pv), 0.88, 1.5, 0.5, 0.86, 1.018);
     if (done) {
       const b = clamp01((t - (W.twelve - 0.02)) / 0.45);
-      if (b < 1) fx(`burstT|${q(b, 20)}`, 500, 500, (p) => fxBurst(p, b, "#fff3b0", 14, 30, 240), 0.94, 1.6, 0.62, 1.9, 1.9, { soft: true });
+      if (b < 1) fx(`burstT|${q(b, 20)}`, 500, 500, (p) => fxBurst(p, b, "#fff3b0", 14, 30, 240), 0.88, 1.55, 0.42, 1.9, 1.9, { soft: true });
     }
   }
 
@@ -287,12 +287,12 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     mayorAt({ happy: true, tilt: 14 });
     const u = clamp01((t - (W.fourteen - 0.05)) / 0.3);
     if (u > 0) {
-      const y = 5.2 + 3.4 * (1 - easeOutBack(u));
-      fx(`banner|${q(y, 40)}`, 760, 340, fxBanner, 0.5, y, -13.2, 8.4, 3.76);
+      const y = 4.3 + 3.4 * (1 - easeOutBack(u));
+      fx(`banner|${q(y, 40)}`, 760, 340, fxBanner, 0, y, -13.2, 8.4, 3.76);
     }
-    person("f1", townsfolk(2), -1.3, 0, 1.6, "grin", { lift: 112, wave: 0.5, phase: t * 1.1 }, 1, 21);
-    person("f2", townsfolk(0), 0.3, 0, 2.0, "laugh", { lift: 118, phase: t * 1.0 + 0.4 }, 1, 22);
-    person("f3", townsfolk(1), 1.5, 0, 1.7, "grin", { lift: 108, wave: 0.4, phase: t * 1.2 + 0.2 }, 1, 23);
+    person("f1", townsfolk(2), -2.5, 0, 1.4, "grin", { lift: 112, wave: 0.5, phase: t * 1.1 }, 1, 21);
+    person("f2", townsfolk(0), -1.55, 0, 1.9, "laugh", { lift: 118, phase: t * 1.0 + 0.4 }, 1, 22);
+    person("f3", townsfolk(1), -0.6, 0, 1.5, "grin", { lift: 108, wave: 0.4, phase: t * 1.2 + 0.2 }, 1, 23);
   }
 
   // ============================================================ SHOT 18: "The town's never been cleaner, the rats never quieter,"
@@ -321,10 +321,10 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const sway = 7 * Math.sin((t - s0) * 1.5);
     const hop = best ? 0.055 * Math.abs(Math.sin((t - (W.best - 0.06)) * 7.5)) * Math.exp(-1.1 * (t - W.best)) : 0;
     mayorAt({ sash: true, happy: best, tilt: best ? 12 : sway, coo: best ? 0.55 : 0, bob: hop });
-    person("fanA", townsfolk(2), -1.05, 0, -1.0, "laugh", { lift: 112 + 16 * Math.sin(t * 6), wave: 0.55, phase: t * 1.1 }, 1, 81);
-    person("fanB", townsfolk(1), 0.95, 0, -1.0, "grin", { lift: 108 + 16 * Math.sin(t * 6 + 1.2), wave: 0.5, phase: t * 1.0 + 0.4 }, 1, 82);
-    person("fanC", townsfolk(4), -0.55, 0, -2.2, "grin", { lift: 104 + 14 * Math.sin(t * 5 + 2), phase: t * 0.9 + 0.2 }, 1, 83);
-    person("fanD", townsfolk(5), 0.62, 0, -2.2, "laugh", { lift: 110 + 14 * Math.sin(t * 5 + 3), wave: 0.4, phase: t * 0.9 }, 1, 84);
+    person("fanA", townsfolk(2), -0.82, 0, -1.2, "laugh", { lift: 112 + 16 * Math.sin(t * 6), wave: 0.55, phase: t * 1.1 }, 1, 81);
+    person("fanB", townsfolk(1), 0.72, 0, -1.2, "grin", { lift: 108 + 16 * Math.sin(t * 6 + 1.2), wave: 0.5, phase: t * 1.0 + 0.4 }, 1, 82);
+    person("fanC", townsfolk(4), -0.35, 0, -2.3, "grin", { lift: 104 + 14 * Math.sin(t * 5 + 2), phase: t * 0.9 + 0.2 }, 1, 83);
+    person("fanD", townsfolk(5), 0.42, 0, -2.3, "laugh", { lift: 110 + 14 * Math.sin(t * 5 + 3), wave: 0.4, phase: t * 0.9 }, 1, 84);
     const tA = t - W.honestly;
     fx(`confA|${q(tA, 24)}`, 600, 600, (p) => fxConfetti(p, tA), 0, 2.5, 0.3, 3.8, 3.8, { soft: true });
     if (t >= W.best - 0.06) {
