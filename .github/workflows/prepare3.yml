@@ -1,0 +1,36 @@
+name: prepare-short3
+
+# "The Pigeon Mayor" (short #3): synthesize voice, word timings and the -14 LUFS mix on a runner.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install TTS + audio tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          python -m pip install --quiet edge-tts numpy
+      - name: Synthesize voice, word timings and -14 LUFS mix
+        env:
+          SHORT3: "1"
+        run: python scripts/prepare_audio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared3
+          path: |
+            audio/mix.wav
+            audio/voice.mp3
+            src/videos/short3/words.json
+            src/videos/short3/meta.json
+          retention-days: 5
+          if-no-files-found: error

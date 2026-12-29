@@ -21,6 +21,7 @@ FPS = 30
 VOICE = "en-US-GuyNeural"
 RATE = "+4%"
 TAIL = 1.15  # seconds of held final frame after the last word
+SHORT3 = os.environ.get("SHORT3") == "1"  # "The Pigeon Mayor" (script3.txt, src/videos/short3) instead of the fishing short
 
 
 async def synth(text: str, mp3: Path):
@@ -89,6 +90,20 @@ def sfx_burst(kind: str) -> np.ndarray:
         noise = rng.standard_normal(n).astype(np.float32)
         return (np.sin(2 * np.pi * (115 - 70 * t) * t) * np.exp(-t * 14) * 0.32
                 + noise * np.exp(-t * 30) * 0.10).astype(np.float32)
+    if kind == "coo":
+        # two soft descending pigeon notes with vibrato: "coo-COO"
+        n = int(0.62 * SR)
+        out = np.zeros(n, dtype=np.float32)
+        for s_at, f0, f1, dur in [(0.0, 430.0, 392.0, 0.22), (0.26, 392.0, 320.0, 0.34)]:
+            m = int(dur * SR)
+            tt = np.arange(m, dtype=np.float32) / SR
+            f = f0 + (f1 - f0) * (tt / dur) + 9.0 * np.sin(2 * np.pi * 11.0 * tt)
+            ph = 2 * np.pi * np.cumsum(f) / SR
+            tone = (np.sin(ph) + 0.25 * np.sin(2 * ph)) * np.sin(np.pi * tt / dur) ** 0.7
+            a0 = int(s_at * SR)
+            b0 = min(n, a0 + m)
+            out[a0:b0] += tone[: b0 - a0]
+        return (out * 0.16).astype(np.float32)
     raise ValueError(kind)
 
 
@@ -115,6 +130,36 @@ def bed(n: int) -> np.ndarray:
     return np.stack([mono, mono], axis=1)
 
 
+def bed_march(n: int) -> np.ndarray:
+    """Short3 town-band oom-pah: tuba on the beat, clarinet-ish answer off the beat, soft tick; ~-28 dB under the voice."""
+    rng = np.random.default_rng(77)
+    t = np.arange(n, dtype=np.float32) / SR
+    out = np.zeros(n, dtype=np.float32)
+    beat = 0.36
+    melody = [392.00, 493.88, 587.33, 493.88, 440.00, 523.25, 659.25, 523.25]
+    for i in range(int(t[-1] / beat) + 1):
+        s0 = int(i * beat * SR)
+        if s0 >= n:
+            break
+        d = min(int(0.30 * SR), n - s0)
+        tt = np.arange(d, dtype=np.float32) / SR
+        if i % 2 == 0:
+            bass = np.sin(2 * np.pi * 98.0 * tt) * np.exp(-tt * 7.0)
+            blip = np.sin(2 * np.pi * 196.0 * tt) * np.exp(-tt * 16.0) * 0.35
+            out[s0:s0 + d] += 0.026 * (bass + blip)
+        else:
+            hz = melody[(i // 2) % len(melody)]
+            note = (np.sin(2 * np.pi * hz * tt) + 0.3 * np.sin(4 * np.pi * hz * tt)) * np.exp(-tt * 9.0)
+            out[s0:s0 + d] += 0.013 * note
+        if i % 4 == 3:
+            sp = rng.standard_normal(int(0.05 * SR)).astype(np.float32) * np.exp(-np.arange(int(0.05 * SR)) / (0.012 * SR))
+            m = min(len(sp), n - s0)
+            out[s0:s0 + m] += 0.03 * sp[:m]
+    pad = 0.004 * (np.sin(2 * np.pi * 196.0 * t) + np.sin(2 * np.pi * 246.94 * t))
+    mono = (out + pad).astype(np.float32)
+    return np.stack([mono, mono], axis=1)
+
+
 def add_mono(buf: np.ndarray, sig: np.ndarray, at: float, gain: float = 1.0):
     s0 = int(at * SR)
     if s0 < 0 or s0 >= len(buf):
@@ -126,7 +171,9 @@ def add_mono(buf: np.ndarray, sig: np.ndarray, at: float, gain: float = 1.0):
 
 
 def main():
-    text = (ROOT / "script.txt").read_text(encoding="utf-8").strip()
+    script = ROOT / ("script3.txt" if SHORT3 else "script.txt")
+    src = ROOT / "src" / "videos" / ("short3" if SHORT3 else "concrete")
+    text = script.read_text(encoding="utf-8").strip()
     expected = len(text.split())
     mp3 = ROOT / "audio" / "voice.mp3"
     mp3.parent.mkdir(parents=True, exist_ok=True)
@@ -150,7 +197,7 @@ def main():
     print(f"voice {voice_dur:.3f}s, last word {words[-1]['e']:.3f}s, TOTAL {total_frames}f ({total_sec:.3f}s)")
 
     n = round(total_sec * SR)
-    mix = bed(n)
+    mix = bed_march(n) if SHORT3 else bed(n)
     # voice sits slightly forward, centered, with gentle presence
     d = min(len(voice), n)
     mix[:d] += voice[:d] * 1.0
@@ -162,10 +209,18 @@ def main():
         return hits[nth]
     print("words tail:", [w["w"] for w in words[-12:]])
 
-    add_mono(mix, sfx_burst("whoosh"), onset("dropped") - 0.08, 0.9)
-    add_mono(mix, sfx_burst("splash"), onset("catfish") - 0.15, 1.0)
-    add_mono(mix, sfx_burst("chime"), onset("First"), 0.85)
-    add_mono(mix, sfx_burst("stamp"), onset("license"), 1.0)
+    if SHORT3:
+        add_mono(mix, sfx_burst("whoosh"), onset("tilts") - 0.08, 0.8)
+        add_mono(mix, sfx_burst("coo"), onset("cooed") - 0.03, 1.0)
+        add_mono(mix, sfx_burst("whoosh"), onset("catches") - 0.10, 0.85)
+        add_mono(mix, sfx_burst("stamp"), onset("signed") - 0.02, 0.9)
+        add_mono(mix, sfx_burst("stamp"), onset("certificate") - 0.02, 0.85)
+        add_mono(mix, sfx_burst("chime"), onset("Best") - 0.02, 0.85)
+    else:
+        add_mono(mix, sfx_burst("whoosh"), onset("dropped") - 0.08, 0.9)
+        add_mono(mix, sfx_burst("splash"), onset("catfish") - 0.15, 1.0)
+        add_mono(mix, sfx_burst("chime"), onset("First"), 0.85)
+        add_mono(mix, sfx_burst("stamp"), onset("license"), 1.0)
 
     # gentle master fade edges
     mix *= env(n)[:, None]
@@ -198,13 +253,16 @@ def main():
     with wave.open(str(out), "rb") as w:
         assert w.getnframes() == n, f"mix length {w.getnframes()} != {n}"
 
-    src = ROOT / "src" / "videos" / "concrete"
+    src.mkdir(parents=True, exist_ok=True)
     (src / "words.json").write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
     (src / "meta.json").write_text(json.dumps({
         "total_frames": total_frames,
         "total_sec": total_sec,
         "voice_sec": voice_dur,
     }, indent=1), encoding="utf-8")
+    if SHORT3:
+        # compact one-line dump for the Actions log (no need to download the artifact to read timings)
+        print("WORDS_DUMP " + " ".join(f"{i}:{w['w']}@{w['s']:.2f}" for i, w in enumerate(words)))
     print("PREPARE_OK")
 
 

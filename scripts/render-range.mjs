@@ -17,7 +17,7 @@ const browserExecutable = process.env.CHROME_PATH || (process.platform === "win3
 const chromiumOptions = { gl: "angle", args: ["--no-sandbox", "--disable-dev-shm-usage"] };
 log(`range ${start}-${end} scale ${scale} dir ${dir}`);
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts"), publicDir: path.resolve("public") });
-const composition = await selectComposition({ serveUrl, id: "BridgeShort", browserExecutable, chromiumOptions });
+const composition = await selectComposition({ serveUrl, id: process.env.COMPOSITION || "BridgeShort", browserExecutable, chromiumOptions });
 const onBrowserLog = (l) => { if (l.type === "error" || l.type === "warning") log(`[${l.type}] ${l.text.slice(0, 400)}`); };
 try {
   for (let f = start; f <= end; f++) {
