@@ -85,7 +85,7 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const micIn = pop(t, W.speeches - 0.06, 0.2), micOut = 1 - clamp01((t - (W.ribbon - 0.3)) / 0.16);
     if (micIn > 0 && micOut > 0) {
       const k = micIn * micOut;
-      fx(`micX|${q(micIn, 20)}|${q(micOut, 20)}`, 520, 460, fxMicX, 0.56, 1.45, 0.5, 0.92 * k, 0.814 * k);
+      fx(`micX|${q(micIn, 20)}|${q(micOut, 20)}`, 520, 460, fxMicX, 0.72, 1.5, 0.5, 0.86 * k, 0.761 * k);
     }
     const rib = pop(t, W.ribbon - 0.05, 0.22);
     if (rib > 0) fx(`ribX|${q(rib, 20)}`, 520, 420, fxRibbonX, 0.56, 1.45, 0.5, 0.96 * rib, 0.775 * rib);
@@ -106,8 +106,8 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     mayorAt({ tilt: -6 });
     const pp = pop(t, W.someone - 0.06, 0.24);
     if (pp > 0) fx(`poster|${q(pp, 20)}`, 600, 800, fxPoster, -1.34, 1.36, 0.6, 0.72 * pp, 0.96 * pp, { rot: -0.04 });
-    const u = smooth((t - W.runs) / 0.85), arrived = u >= 0.999;
-    const gx = 1.78 - 1.06 * u, gz = 1.0;
+    const u = smooth((t - W.someone - 0.02) / 0.7), arrived = u >= 0.999;
+    const gx = 1.9 - 1.18 * u, gz = 1.0;
     person("greg", GREG, gx, 0, gz, arrived ? "grin" : "neutral", {
       mode: arrived ? "stand" : "stroll", phase: t * 2.6, lift: arrived ? (t >= W.against ? 116 : 92) : 78, tilt: arrived ? -4 : 2,
     }, 1, 3);
@@ -142,9 +142,9 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     person("c1", townsfolk(2), -1.12, 0, 0.25, "laugh", { lift: 124, wave: 0.55, phase: t * 1.1 }, 1, 41);
     person("c2", townsfolk(1), 1.12, 0, 0.25, "grin", { lift: 118, wave: 0.45, phase: t * 1.0 + 0.5 }, 1, 42);
     const pa = pop(t, W.lower - 0.06, 0.22);
-    if (pa > 0) fx(`plac0|${q(pa, 20)}`, 460, 430, (p) => fxPlacard(p, 0), -0.74, 2.32, 0.5, 0.92 * pa, 0.86 * pa, { rot: 0.08 });
+    if (pa > 0) fx(`plac0|${q(pa, 20)}`, 460, 430, (p) => fxPlacard(p, 0), -0.68, 2.26, 0.5, 0.88 * pa, 0.823 * pa, { rot: 0.08 });
     const pb = pop(t, W.free - 0.06, 0.22);
-    if (pb > 0) fx(`plac1|${q(pb, 20)}`, 460, 430, (p) => fxPlacard(p, 1), 0.76, 2.32, 0.5, 0.92 * pb, 0.86 * pb, { rot: -0.07 });
+    if (pb > 0) fx(`plac1|${q(pb, 20)}`, 460, 430, (p) => fxPlacard(p, 1), 0.72, 2.26, 0.5, 0.88 * pb, 0.823 * pb, { rot: -0.07 });
   }
 
   // ============================================================ SHOT 8: "The mayor promised nothing."
