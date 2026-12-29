@@ -249,30 +249,30 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
   // ============================================================ SHOT 13: "Election night: Greg got one vote."
   if (id === 13) {
     const g = tallyGregAt(t), voted = t >= W.vote - 0.03;
-    fx(`tally|${g}|0`, 760, 900, (p) => fxTally(p, g, 0), 0.28, 1.5, 0.45, 1.35, 1.6);
-    person("greg", GREG, -0.72, 0, 0.9, t < W.one1 - 0.06 ? "grin" : t < W.vote - 0.05 ? "shock" : "dazed", {
+    fx(`tally|${g}|0`, 760, 900, (p) => fxTally(p, g, 0), 0.32, 1.5, 0.45, 1.25, 1.48);
+    person("greg", GREG, -0.55, 0, 0.9, t < W.one1 - 0.06 ? "grin" : t < W.vote - 0.05 ? "shock" : "dazed", {
       lift: voted ? 70 : 86, tilt: 3, phase: t * 1.0,
-    }, 1, 3);
+    }, 0.95, 3);
   }
 
   // ============================================================ SHOT 14: "The pigeon got nine hundred and twelve."
   if (id === 14) {
     const pv = tallyPigeonAt(t);
     const done = t >= W.twelve - 0.02;
-    mayorAt({ happy: done, tilt: done ? 18 : 6, coo: done ? 0.5 : 0 });
-    fx(`tally|1|${q(pv, 2)}`, 760, 900, (p) => fxTally(p, 1, pv), 0.82, 1.55, 0.5, 1.06, 1.255);
+    mayorAt({ x: -0.24, happy: done, tilt: done ? 18 : 6, coo: done ? 0.5 : 0 });
+    fx(`tally|1|${q(pv, 2)}`, 760, 900, (p) => fxTally(p, 1, pv), 0.94, 1.5, 0.5, 0.92, 1.09);
     if (done) {
       const b = clamp01((t - (W.twelve - 0.02)) / 0.45);
-      if (b < 1) fx(`burstT|${q(b, 20)}`, 500, 500, (p) => fxBurst(p, b, "#fff3b0", 14, 30, 240), 0.82, 1.75, 0.4, 1.9, 1.9, { soft: true });
+      if (b < 1) fx(`burstT|${q(b, 20)}`, 500, 500, (p) => fxBurst(p, b, "#fff3b0", 14, 30, 240), 0.94, 1.6, 0.62, 1.9, 1.9, { soft: true });
     }
   }
 
   // ============================================================ SHOT 15: "Next morning the mayor signed his first law:"
   if (id === 15) {
-    mayorAt({ x: -0.52, y: 0, z: 0.25, tilt: t >= W.signed - 0.04 ? 8 : 0, happy: t >= W.first - 0.04 });
+    mayorAt({ x: -0.52, y: 0, z: 0.8, scale: 0.88, tilt: t >= W.signed - 0.04 ? 8 : 0, happy: t >= W.first - 0.04 });
     const rise = easeOut(clamp01((t - (s0 + 0.02)) / 0.35));
     const sig = sigAt(t);
-    fx(`lawD|${sig}|${q(rise, 16)}`, 640, 860, (p) => fxLawDoc(p, sig, 0, 0, 0), 0.46, 1.5 - 0.5 * (1 - rise), 0.35, 1.0, 1.344);
+    fx(`lawD|${sig}|${q(rise, 16)}`, 640, 860, (p) => fxLawDoc(p, sig, 0, 0, 0), 0.45, 1.5 - 0.5 * (1 - rise), 0.35, 1.0, 1.344);
   }
 
   // ============================================================ SHOT 16: "lower taxes, clean streets, and absolutely no statues."
@@ -309,10 +309,10 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
 
   // ============================================================ SHOT 19: "and nobody's ever seen the mayor's birth certificate."
   if (id === 19) {
-    mayorAt({ x: -0.5, y: 0, z: 0.25, tilt: -10 });
+    mayorAt({ x: -0.52, y: 0, z: 0.8, scale: 0.88, tilt: -10 });
     const rise = easeOut(clamp01((t - (s0 + 0.02)) / 0.35));
     const st = certStampAt(t);
-    fx(`cert|${q(st, 20)}|${q(rise, 16)}`, 640, 820, (p) => fxCertificate(p, st), 0.44, 1.55 - 0.5 * (1 - rise), 0.35, 0.98, 1.255);
+    fx(`cert|${q(st, 20)}|${q(rise, 16)}`, 640, 820, (p) => fxCertificate(p, st), 0.45, 1.5 - 0.5 * (1 - rise), 0.35, 0.98, 1.255);
   }
 
   // ============================================================ SHOT 20: "Honestly? Best mayor we've ever had."
