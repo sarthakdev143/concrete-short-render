@@ -129,10 +129,10 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
 
   // ============================================================ SHOT 6: "and zero chance."
   if (id === 6) {
-    mayorAt({ tilt: 4 });
-    person("greg", GREG, -0.3, 0, 0.4, t >= W.zero - 0.05 ? "shock" : "grin", { lift: 84, tilt: 0, phase: t * 1.2 }, 1, 3);
+    mayorAt({ x: 0.14, tilt: 5 });
+    person("greg", GREG, -0.58, 0, 0.45, t >= W.zero - 0.05 ? "shock" : "grin", { lift: 84, tilt: 0, phase: t * 1.2 }, 1, 3);
     const zp = pop(t, W.zero - 0.06, 0.24);
-    if (zp > 0) fx(`zero|${q(zp, 20)}`, 520, 460, fxZero, 0.22, 1.92, 0.5, 1.0 * zp, 0.885 * zp, { rot: -0.08 });
+    if (zp > 0) fx(`zero|${q(zp, 20)}`, 520, 460, fxZero, -0.42, 2.4, 0.55, 0.8 * zp, 0.708 * zp, { rot: -0.08 });
   }
 
   // ============================================================ SHOT 7: "Greg promised lower taxes and free parking."
@@ -193,8 +193,8 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const bob = 0.05 * Math.abs(Math.sin(t * 12));
     mayorAt({ pose: "run", bob, tilt: 0 });
     const op = pop(t, s0 + 0.06, 0.3);
-    if (op > 0) fx(`office|${q(op, 20)}`, 440, 580, fxOffice, 0.84, 0.64, 0.2, 0.82 * op, 1.08 * op);
-    person("c1", townsfolk(3), -1.5, 0, -1.6, "neutral", {}, 1, 61);
+    if (op > 0) fx(`office|${q(op, 20)}`, 440, 580, fxOffice, 0.7, 0.58, 0.2, 0.72 * op, 0.949 * op);
+    person("c1", townsfolk(3), -1.35, 0, -1.6, "neutral", {}, 1, 61);
   }
 
   // ============================================================ SHOT 11: "He's running for crumbs."
@@ -321,10 +321,10 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage => {
     const sway = 7 * Math.sin((t - s0) * 1.5);
     const hop = best ? 0.055 * Math.abs(Math.sin((t - (W.best - 0.06)) * 7.5)) * Math.exp(-1.1 * (t - W.best)) : 0;
     mayorAt({ sash: true, happy: best, tilt: best ? 12 : sway, coo: best ? 0.55 : 0, bob: hop });
-    person("fanA", townsfolk(2), -0.82, 0, -1.2, "laugh", { lift: 112 + 16 * Math.sin(t * 6), wave: 0.55, phase: t * 1.1 }, 1, 81);
-    person("fanB", townsfolk(1), 0.72, 0, -1.2, "grin", { lift: 108 + 16 * Math.sin(t * 6 + 1.2), wave: 0.5, phase: t * 1.0 + 0.4 }, 1, 82);
-    person("fanC", townsfolk(4), -0.35, 0, -2.3, "grin", { lift: 104 + 14 * Math.sin(t * 5 + 2), phase: t * 0.9 + 0.2 }, 1, 83);
-    person("fanD", townsfolk(5), 0.42, 0, -2.3, "laugh", { lift: 110 + 14 * Math.sin(t * 5 + 3), wave: 0.4, phase: t * 0.9 }, 1, 84);
+    person("fanA", townsfolk(2), -0.8, 0, -0.9, "laugh", { lift: 112 + 16 * Math.sin(t * 6), wave: 0.55, phase: t * 1.1 }, 1, 81);
+    person("fanB", townsfolk(1), 0.8, 0, -0.9, "grin", { lift: 108 + 16 * Math.sin(t * 6 + 1.2), wave: 0.5, phase: t * 1.0 + 0.4 }, 1, 82);
+    person("fanC", townsfolk(4), -0.36, 0, -2.2, "grin", { lift: 104 + 14 * Math.sin(t * 5 + 2), phase: t * 0.9 + 0.2 }, 1, 83);
+    person("fanD", townsfolk(5), 0.36, 0, -2.2, "laugh", { lift: 110 + 14 * Math.sin(t * 5 + 3), wave: 0.4, phase: t * 0.9 }, 1, 84);
     const tA = t - W.honestly;
     fx(`confA|${q(tA, 24)}`, 600, 600, (p) => fxConfetti(p, tA), 0, 2.5, 0.3, 3.8, 3.8, { soft: true });
     if (t >= W.best - 0.06) {

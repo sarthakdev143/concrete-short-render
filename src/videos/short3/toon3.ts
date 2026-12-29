@@ -94,7 +94,6 @@ export const pigeon = (p: Pen, o: PigeonOpts = {}) => {
     p.band([[176, 604], [436, 806]], GOLD, 26, 5);
     p.band([[176, 604], [436, 806]], "#d94d45", 40, 6);
     p.stroke([[176, 604], [436, 806]], 6, "#fbf6e8");
-    p.ell(252, 660, 30, 30, GOLD, 7); p.poly(starPts(252, 660, 19), GOLD_L, 4);
   }
 
   // iridescent neck
